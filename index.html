@@ -2089,6 +2089,36 @@ async function sendPrompt() {
   pendingPhotos = []; pendingFiles = []; renderChips();
 
   let targetStudio = activeStudioKey && STUDIOS[activeStudioKey] ? STUDIOS[activeStudioKey] : null;
+  // Smart Coding Pro Assistant actions (works in BOTH voice & regular chat!)
+  if (typeof tryInstantVoiceReply === "function" && !photosToSend.length && !filesToSend.length) {
+    const smartAns = tryInstantVoiceReply(userText);
+    if (smartAns) {
+      if (targetStudio) {
+        if (!studioChats[activeStudioKey]) studioChats[activeStudioKey] = [];
+        if (studioChats[activeStudioKey].length === 0) document.getElementById("messages").innerHTML = "";
+        studioChats[activeStudioKey].push({ role: "user", text: userText });
+        studioChats[activeStudioKey].push({ role: "ai", text: smartAns });
+        saveStudioChats();
+      } else {
+        const chat = getCurrentChat();
+        if (chat.title === "New Chat") chat.title = userText.slice(0, 38);
+        chat.messages.push({ role: "user", text: userText });
+        chat.messages.push({ role: "ai", text: smartAns });
+        safeSet(CHATS_KEY, chats);
+      }
+      renderMessageBubble("user", userText, []);
+      renderMessageBubble("ai", smartAns, []);
+      promptInput.value = ""; promptInput.style.height = "auto";
+      speakText(smartAns);
+      return;
+    }
+  }
+
+  // Auto-enable fast live Google Search grounding when asking about trending/viral/latest topics!
+  if (/\b(trending|viral|latest|today|right now|news|google|youtube|current|this week|2026|2027|popular now|what is happening)\b/i.test(userText)) {
+    window.__cpWebResearch = true;
+  }
+
   if (activeStudioKey === "selfedit") {
     const instantReply = tryInstantSelfEdit(userText);
     if (instantReply) {
@@ -3583,10 +3613,119 @@ function isMicOriginBlocked() {
   return false;
 }
 
+const VOICE_SWITCH_MAP = [
+  { re: /\b(hindi|हिन्दी)\b/i, code: "hi-IN", name: "Hindi", greet: "नमस्ते! अब मैं हिन्दी में बात कर रहा हूँ। बताओ, मैं तुम्हारे लिए क्या कर सकता हूँ?" },
+  { re: /\b(telugu|తెలుగు)\b/i, code: "te-IN", name: "Telugu", greet: "నమస్కారం! ఇప్పుడు నేను తెలుగులో మాట్లాడుతున్నాను. చెప్పండి, మీ కోసం నేను ఏం చేయాలి?" },
+  { re: /\b(tamil|தமிழ்)\b/i, code: "ta-IN", name: "Tamil", greet: "வணக்கம்! இப்போது நான் தமிழில் பேசுகிறேன். சொல்லுங்கள், உங்களுக்காக என்ன செய்யட்டும்?" },
+  { re: /\b(kannada|ಕನ್ನಡ)\b/i, code: "kn-IN", name: "Kannada", greet: "ನಮಸ್ಕಾರ! ಈಗ ನಾನು ಕನ್ನಡದಲ್ಲಿ ಮಾತನಾಡುತ್ತಿದ್ದೇನೆ. ಹೇಳಿ, ನಿಮಗಾಗಿ ನಾನು ಏನು ಮಾಡಲಿ?" },
+  { re: /\b(malayalam|മലയാളം)\b/i, code: "ml-IN", name: "Malayalam", greet: "നമസ്കാരം! ഇപ്പോൾ ഞാൻ മലയാളത്തിൽ സംസാരിക്കുകയാണ്. പറയൂ, ഞാൻ എന്താണ് ചെയ്യേണ്ടത്?" },
+  { re: /\b(bengali|bangla|বাংলা)\b/i, code: "bn-IN", name: "Bengali", greet: "নমস্কার! এখন আমি বাংলায় কথা বলছি। বলো, তোমার জন্য আমি কী করতে পারি?" },
+  { re: /\b(marathi|मराठी)\b/i, code: "mr-IN", name: "Marathi", greet: "नमस्कार! आता मी मराठीत बोलत आहे. सांगा, मी तुमच्यासाठी काय करू शकतो?" },
+  { re: /\b(gujarati|ગુજરાતી)\b/i, code: "gu-IN", name: "Gujarati", greet: "નમસ્તે! હવે હું ગુજરાતીમાં વાત કરી રહ્યો છું. કહો, હું તમારા માટે શું કરી શકું?" },
+  { re: /\b(punjabi|ਪੰਜਾਬੀ)\b/i, code: "pa-IN", name: "Punjabi", greet: "ਸਤ ਸ੍ਰੀ ਅਕਾਲ! ਹੁਣ ਮੈਂ ਪੰਜਾਬੀ ਵਿੱਚ ਗੱਲ ਕਰ ਰਿਹਾ ਹਾਂ। ਦੱਸੋ, ਮੈਂ ਤੁਹਾਡੇ ਲਈ ਕੀ ਕਰ ਸਕਦਾ ਹਾਂ?" },
+  { re: /\b(urdu|اردو)\b/i, code: "ur-PK", name: "Urdu", greet: "السلام علیکم! اب میں اردو میں بات کر رہا ہوں۔ بتائیے، میں آپ کے لیے کیا کر سکتا ہوں؟" },
+  { re: /\b(spanish|espanol|español)\b/i, code: "es-ES", name: "Spanish", greet: "¡Hola! Ahora hablo en español. ¿Qué puedo hacer por ti hoy?" },
+  { re: /\b(french|francais|français)\b/i, code: "fr-FR", name: "French", greet: "Salut ! Je parle maintenant en français. Que puis-je faire pour toi ?" },
+  { re: /\b(german|deutsch)\b/i, code: "de-DE", name: "German", greet: "Hallo! Ich spreche jetzt Deutsch. Wie kann ich dir helfen?" },
+  { re: /\b(portuguese|portugues|português)\b/i, code: "pt-BR", name: "Portuguese", greet: "Oi! Agora estou falando em português. Como posso te ajudar?" },
+  { re: /\b(arabic|العربية)\b/i, code: "ar-SA", name: "Arabic", greet: "مرحبًا! أتحدث الآن باللغة العربية. كيف يمكنني مساعدتك؟" },
+  { re: /\b(russian|русский)\b/i, code: "ru-RU", name: "Russian", greet: "Привет! Теперь я говорю по-русски. Чем я могу тебе помочь?" },
+  { re: /\b(japanese|日本語)\b/i, code: "ja-JP", name: "Japanese", greet: "こんにちは！今は日本語で話しています。今日は何をお手伝いしましょうか？" },
+  { re: /\b(korean|한국어)\b/i, code: "ko-KR", name: "Korean", greet: "안녕하세요! 이제 한국어로 말하고 있어요. 무엇을 도와드릴까요?" },
+  { re: /\b(chinese|mandarin|中文)\b/i, code: "zh-CN", name: "Chinese", greet: "你好！我现在用中文和你交流。今天我能帮你做什么？" },
+  { re: /\b(british|uk)\s+english\b/i, code: "en-GB", name: "British English", greet: "Hello! I've switched to British English. What can I do for you?" },
+  { re: /\b(indian)\s+english\b/i, code: "en-IN", name: "Indian English", greet: "Hey! I've switched to Indian English. Tell me, what can I do for you?" },
+  { re: /\b(american|us)?\s*english\b/i, code: "en-US", name: "American English", greet: "Hey! I'm speaking English now. What can I do for you today?" }
+];
+
+function createSmartAgentFromCommand(topicRaw) {
+  const cleanTopic = String(topicRaw || "")
+    .replace(/^(make|create|build|add|new|setup|set up)\s+(me\s+)?(an?\s+)?(smart\s+|working\s+|custom\s+)?(ai\s+)?agent\s+(for|to|about|that|on)?\s*/i, "")
+    .replace(/[.!?]+$/g, "")
+    .trim();
+  const label = cleanTopic ? cleanTopic.replace(/\b\w/g, c => c.toUpperCase()).slice(0, 34) : "Custom Automation";
+  const agentName = /agent$/i.test(label) ? label : (label + " Agent");
+  const newAgent = {
+    id: "ag-" + Date.now(),
+    name: agentName,
+    goal: "Friendly, smart AI specialist for " + (cleanTopic || "general automation") + ". Talks naturally in any language you pick, researches trending topics, creates complete ready-to-use outputs, and suggests next steps.",
+    steps: "1. Research current viral trends, audience pain points, and top examples for " + (cleanTopic || "this task") + ".\n2. Ask or clarify the user's goal in a warm, friendly tone in their chosen language.\n3. Build the complete deliverable (script, plan, code, post, or workflow) with zero fluff.\n4. Suggest 1-2 smart next steps and prepare everything post-ready."
+  };
+  if (typeof agents !== "undefined" && Array.isArray(agents)) {
+    agents.unshift(newAgent);
+    if (typeof saveAgents === "function") saveAgents();
+    selectedAgentId = newAgent.id;
+    if (typeof renderAgentPageStrip === "function") renderAgentPageStrip();
+    if (typeof updateGvaModePill === "function") updateGvaModePill();
+  }
+  return newAgent;
+}
+
 function tryInstantVoiceReply(cmd) {
-  if (typeof voiceLang === "string" && !voiceLang.startsWith("en-")) return null;
-  const t = String(cmd || "").trim().toLowerCase().replace(/[?.!,]+/g, " ").replace(/\s+/g, " ").trim();
+  const raw = String(cmd || "").trim();
+  const t = raw.toLowerCase().replace(/[?.!,]+/g, " ").replace(/\s+/g, " ").trim();
   if (!t) return null;
+
+  // 1. Live Voice Language Switching ("talk in Hindi", "speak Tamil", "switch to Spanish", etc.)
+  if (/\b(talk in|speak in|speak|talk|switch to|change language to|use language|reply in|answer in)\b/.test(t)) {
+    for (let i = 0; i < VOICE_SWITCH_MAP.length; i++) {
+      const item = VOICE_SWITCH_MAP[i];
+      if (item.re.test(raw)) {
+        voiceLang = item.code;
+        preferredVoiceName = "";
+        try {
+          localStorage.setItem(VOICE_LANG_KEY, voiceLang);
+          localStorage.setItem(VOICE_NAME_KEY, "");
+        } catch (e) {}
+        if (gvaLangSelect) gvaLangSelect.value = voiceLang;
+        if (recognition) recognition.lang = voiceLang;
+        if (typeof populateVoicePicker === "function") populateVoicePicker();
+        return item.greet;
+      }
+    }
+  }
+
+  // 2. Create a REAL working custom AI Agent by voice/chat ("make an AI agent for ...")
+  if (/\b(make|create|build|add|set up|setup)\b.*\b(ai\s+)?agent\b/.test(t) && !/\b(how many|what can|explain|list)\b/.test(t)) {
+    const ag = createSmartAgentFromCommand(raw);
+    return "Done! I just created your new " + ag.name + " inside AI Agents Studio. It's ready to research trends, talk with you like a friend in any language, and run your workflow step by step. What task should we give it first?";
+  }
+
+  // 3. Live Self-Awareness: Plugins count & explanation
+  if (/\b(plugin|plugins)\b/.test(t) && /\b(how many|what can|explain|list|show|tell me|my|do i have)\b/.test(t)) {
+    const list = (typeof plugins !== "undefined" && Array.isArray(plugins)) ? plugins : [];
+    const onCount = list.filter(p => p.active).length;
+    if (!list.length) return "You currently have 0 plugins installed. Tap the menu and open Plugins to add one.";
+    const summary = list.map((p, i) => (i + 1) + ". " + p.name + " (" + (p.active ? "ON" : "OFF") + "): " + (p.desc || "Custom plugin.")).join(" ");
+    return "You have " + list.length + " plugins in Coding Pro (" + onCount + " turned on). " + summary + " Want me to help you install another plugin from GitHub?";
+  }
+
+  // 4. Live Self-Awareness: Skills count & explanation
+  if (/\b(skill|skills)\b/.test(t) && /\b(how many|what can|explain|list|show|tell me|my|do i have)\b/.test(t)) {
+    const list = (typeof skills !== "undefined" && Array.isArray(skills)) ? skills : [];
+    const onCount = list.filter(s => s.active).length;
+    if (!list.length) return "You have 0 skills right now. Open the menu and tap Skills to add one.";
+    const names = list.map(s => s.name).join(", ");
+    return "You have " + list.length + " skills built into Coding Pro (" + onCount + " active): " + names + ". They cover 2D animation, viral shorts, 3D CGI fights, cinematic trailers, anime, motion graphics, VFX, SFX, and viral hooks. Which style should we try?";
+  }
+
+  // 5. Live Self-Awareness: AI Models count & explanation
+  if (/\b(ai model|ai models|model|models)\b/.test(t) && /\b(how many|what can|explain|list|show|tell me|my|do i have|available)\b/.test(t)) {
+    const activeName = (cfg.provider || "gemini") + " (" + (cfg.model || "default") + ")";
+    return "Coding Pro gives you 4 AI model families right now: 1. Gemini (3.8 Flash, 2.5 Pro, and 3.0 Pro for fast answers, live Google web research, and vision), 2. Claude (Opus 4, Sonnet 4, and Haiku for strong coding and writing), 3. OpenRouter free models (like Qwen, DeepSeek, Llama, and Gemma), and 4. Pollinations (free keyless backup). Right now you're using " + activeName + ". Want to switch models?";
+  }
+
+  // 6. Live Self-Awareness: AI Agents count & explanation
+  if (/\b(ai agent|ai agents|agent|agents)\b/.test(t) && /\b(how many|what can|explain|list|show|tell me|my|do i have)\b/.test(t)) {
+    const list = (typeof agents !== "undefined" && Array.isArray(agents)) ? agents : [];
+    if (!list.length) return "You don't have any AI agents yet. Just tell me, make an AI agent for YouTube or fitness, and I'll create one right away.";
+    const names = list.map(a => a.name).join(", ");
+    return "You have " + list.length + " AI agents ready in Coding Pro: " + names + ". Each one can research trending topics, plan scripts, build content, and talk with you like a friend in any language. Want to create a new agent or run one now?";
+  }
+
+  // Only use English canned greetings when an English language is selected
+  if (typeof voiceLang === "string" && !voiceLang.startsWith("en-")) return null;
+
   if (/\b(can you hear me|could you hear me|do you hear me|are you listening|are you hearing|hear me)\b/.test(t)) {
     return "Yes, I can hear you loud and clear! What would you like to do today?";
   }
@@ -3599,8 +3738,11 @@ function tryInstantVoiceReply(cmd) {
   if (/^(what is the date|what date is it|today'?s date|date today|date)$/.test(t)) {
     return "Today is " + new Date().toLocaleDateString([], { weekday: "long", month: "long", day: "numeric", year: "numeric" }) + ".";
   }
-  if (/^(who are you|what are you|what can you do|help)$/.test(t)) {
-    return "I'm Coding Pro Assistant, your friendly AI teammate. Ask me any question, or tell me to build a website, app, 2D video, code, or run your YouTube, Instagram, and Facebook agents.";
+  if (/^(who are you|what are you|what can you do|help|explain coding pro)$/.test(t)) {
+    const pLen = (typeof plugins !== "undefined" ? plugins.length : 0);
+    const sLen = (typeof skills !== "undefined" ? skills.length : 0);
+    const aLen = (typeof agents !== "undefined" ? agents.length : 0);
+    return "I'm Coding Pro Assistant, your friendly AI teammate. You have " + pLen + " plugins, " + sLen + " video and coding skills, " + aLen + " AI agents, and 4 AI model families. Ask me about any trending topic on Google or YouTube, ask me to talk in any language like Hindi or Tamil, or say make an AI agent for any task!";
   }
   return null;
 }
