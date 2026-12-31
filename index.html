@@ -938,6 +938,53 @@
     cursor: pointer;
   }
 
+
+  /* --- Animated Expressive Human-Like Face for Coding Pro Assistant --- */
+  .gva-face {
+    position: absolute;
+    z-index: 5;
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    transition: transform .25s ease;
+  }
+  .gva-face svg { width: 108px; height: 108px; overflow: visible; }
+  .gva-eye { transform-origin: center; transform-box: fill-box; animation: gvaBlink 4.2s infinite; }
+  .gva-eye.right { animation-delay: 0.04s; }
+  @keyframes gvaBlink {
+    0%, 92%, 100% { transform: scaleY(1); }
+    95%, 97% { transform: scaleY(0.12); }
+  }
+  .gva-overlay.state-listening .gva-face { transform: scale(1.05); }
+  .gva-overlay.state-listening .gva-brow { transform: translateY(-2.5px); transition: transform .2s ease; }
+  .gva-overlay.state-thinking .gva-pupils { animation: gvaLookAround 1.8s ease-in-out infinite; }
+  @keyframes gvaLookAround {
+    0%, 100% { transform: translate(0, 0); }
+    35% { transform: translate(3px, -2px); }
+    70% { transform: translate(-2.5px, -1.5px); }
+  }
+  .gva-mouth-speak { opacity: 0; transform-origin: center; transform-box: fill-box; }
+  .gva-mouth-idle { transition: opacity .15s; }
+  .gva-overlay.state-speaking .gva-mouth-idle { opacity: 0; }
+  .gva-overlay.state-speaking .gva-mouth-speak {
+    opacity: 1;
+    animation: gvaLipSync 0.28s ease-in-out infinite alternate;
+  }
+  @keyframes gvaLipSync {
+    0% { transform: scaleY(0.38) scaleX(0.92); }
+    50% { transform: scaleY(1.08) scaleX(1.05); }
+    100% { transform: scaleY(0.62) scaleX(0.96); }
+  }
+  .gva-overlay.state-listening .gva-mouth-idle { opacity: 0.9; }
+  .gva-overlay.state-listening .gva-face-glow { opacity: 0.65; }
+  /* Hide overlapping center bars/icon while human face is active */
+  .gva-bars, .gva-center-svg { display: none !important; }
+
 </style>
 </head>
 <body>
@@ -1342,6 +1389,7 @@
         <option value="en-US">English (US)</option>
         <option value="en-GB">English (UK)</option>
         <option value="en-IN">English (India)</option>
+        <option value="hi-IN-roman">Hinglish (Roman Hindi)</option>
         <option value="hi-IN">हिन्दी (Hindi)</option>
         <option value="te-IN">తెలుగు (Telugu)</option>
         <option value="ta-IN">தமிழ் (Tamil)</option>
@@ -1385,6 +1433,62 @@
         <span></span><span></span><span></span><span></span><span></span>
       </div>
       <div class="gva-center-svg" id="gvaCenterSvg" aria-hidden="true"></div>
+      <div class="gva-face" id="gvaFace" aria-hidden="true">
+        <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="gvaSkin" cx="50%" cy="38%" r="58%">
+              <stop offset="0%" stop-color="#ffe0bd"/>
+              <stop offset="68%" stop-color="#f1c29b"/>
+              <stop offset="100%" stop-color="#d89f74"/>
+            </radialGradient>
+            <linearGradient id="gvaHair" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#1e293b"/>
+              <stop offset="100%" stop-color="#0f172a"/>
+            </linearGradient>
+          </defs>
+          <!-- Soft face glow ring -->
+          <circle class="gva-face-glow" cx="60" cy="60" r="52" fill="none" stroke="rgba(96,165,250,0.45)" stroke-width="2.5" opacity="0.25"/>
+          <!-- Shoulders hint -->
+          <path d="M24 106 C28 89, 44 84, 60 84 C76 84, 92 89, 96 106" fill="#1e3a8a" opacity="0.92"/>
+          <!-- Neck -->
+          <rect x="52" y="75" width="16" height="14" rx="6" fill="#e5b087"/>
+          <!-- Ears -->
+          <circle cx="30" cy="54" r="6" fill="#e5b087"/>
+          <circle cx="90" cy="54" r="6" fill="#e5b087"/>
+          <!-- Head -->
+          <ellipse cx="60" cy="53" rx="29" ry="33" fill="url(#gvaSkin)"/>
+          <!-- Hair (modern clean swept style) -->
+          <path d="M30 49 C29 27, 45 15, 62 16 C79 17, 91 29, 90 49 C85 38, 76 31, 61 31 C47 31, 37 37, 30 49 Z" fill="url(#gvaHair)"/>
+          <path d="M34 36 C44 26, 62 24, 78 30 C70 22, 49 20, 34 36 Z" fill="#334155" opacity="0.5"/>
+          <!-- Soft rosy cheeks -->
+          <ellipse cx="42" cy="60" rx="5.5" ry="3.2" fill="#f87171" opacity="0.22"/>
+          <ellipse cx="78" cy="60" rx="5.5" ry="3.2" fill="#f87171" opacity="0.22"/>
+          <!-- Eyebrows -->
+          <path class="gva-brow" d="M41 44 Q47 40.5 53 43.5" fill="none" stroke="#1e293b" stroke-width="2.4" stroke-linecap="round"/>
+          <path class="gva-brow" d="M67 43.5 Q73 40.5 79 44" fill="none" stroke="#1e293b" stroke-width="2.4" stroke-linecap="round"/>
+          <!-- Eyes -->
+          <g class="gva-eye left">
+            <ellipse cx="47" cy="52" rx="5.2" ry="5.6" fill="#ffffff"/>
+            <g class="gva-pupils">
+              <circle cx="47.5" cy="52.4" r="3.1" fill="#1e293b"/>
+              <circle cx="48.8" cy="51" r="1.1" fill="#ffffff"/>
+            </g>
+          </g>
+          <g class="gva-eye right">
+            <ellipse cx="73" cy="52" rx="5.2" ry="5.6" fill="#ffffff"/>
+            <g class="gva-pupils">
+              <circle cx="72.5" cy="52.4" r="3.1" fill="#1e293b"/>
+              <circle cx="73.8" cy="51" r="1.1" fill="#ffffff"/>
+            </g>
+          </g>
+          <!-- Subtle nose -->
+          <path d="M60 54 L58.2 61.5 Q60 63 62 61.5" fill="none" stroke="#c98e64" stroke-width="1.8" stroke-linecap="round"/>
+          <!-- Idle / Listening warm smile -->
+          <path class="gva-mouth-idle" d="M51 69 Q60 75.5 69 69" fill="none" stroke="#7c2d12" stroke-width="2.4" stroke-linecap="round"/>
+          <!-- Speaking animated lip-sync mouth -->
+          <ellipse class="gva-mouth-speak" cx="60" cy="70.5" rx="7.5" ry="5" fill="#7f1d1d" stroke="#5c1f16" stroke-width="1.2"/>
+        </svg>
+      </div>
     </div>
     <div class="gva-state-label" id="gvaStateLabel">Tap the orb to start talking</div>
     <div class="gva-caption-box" id="gvaCaptionBox">
@@ -2182,7 +2286,7 @@ async function sendPrompt() {
   const stackPref = (wantsBuildOrCode && cfg.lang && cfg.lang !== "Auto") ? ("[Preferred Language/Stack: " + cfg.lang + "]") : "";
   const motionPref = (wantsBuildOrCode && cfg.motion && cfg.motion !== "Auto") ? ("[Motion Style: " + cfg.motion + " — use smooth GPU-accelerated CSS/JS transforms, easing curves, and tasteful micro-interactions]") : "";
   const langNamesMap = {
-    "en-US": "American English", "en-GB": "British English", "en-IN": "Indian English",
+    "en-US": "American English", "en-GB": "British English", "en-IN": "Indian English", "hi-IN-roman": "casual everyday Hinglish (natural Roman Hindi mixed with English, written in English letters — friendly Indian tone like Gemini)",
     "hi-IN": "Hindi", "te-IN": "Telugu", "ta-IN": "Tamil", "kn-IN": "Kannada",
     "ml-IN": "Malayalam", "bn-IN": "Bengali", "mr-IN": "Marathi", "gu-IN": "Gujarati",
     "pa-IN": "Punjabi", "ur-PK": "Urdu", "es-ES": "Spanish", "fr-FR": "French",
@@ -2243,14 +2347,31 @@ async function sendPrompt() {
       if (!cfg.apiKey) throw new Error("Tap the top model pill and add your Claude API key.");
       reply = await streamClaude(fullPrompt, photosToSend, onChunk);
     } else if (cfg.provider === "pollinations") {
-      const pModel = (cfg.model && cfg.model !== "free") ? cfg.model : "openai";
-      const res = await fetchWithTimeout("https://text.pollinations.ai/", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ model: pModel, messages: [{ role: "user", content: fullPrompt }] })
-      }, 28000);
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      reply = await res.text();
+      const primary = (cfg.model && cfg.model !== "free") ? cfg.model : "openai";
+      const candidates = [primary, "mistral", "openai-fast"].filter((m, i, a) => a.indexOf(m) === i);
+      let lastErr = null;
+      let okReply = "";
+      for (let i = 0; i < candidates.length; i++) {
+        try {
+          const res = await fetchWithTimeout("https://text.pollinations.ai/", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ model: candidates[i], messages: [{ role: "user", content: fullPrompt }] })
+          }, 22000);
+          if (res.ok) {
+            okReply = await res.text();
+            if (okReply && okReply.trim()) break;
+          }
+          lastErr = new Error("HTTP " + res.status);
+          if (![429, 500, 502, 503, 504].includes(res.status)) break;
+        } catch (e) {
+          lastErr = e;
+        }
+      }
+      if (!okReply || !okReply.trim()) {
+        throw new Error("Free AI server is temporarily busy (" + (lastErr ? lastErr.message : "503") + "). Try again in a moment, or switch to Gemini with your API key in the top model pill for faster, reliable replies.");
+      }
+      reply = okReply;
       onChunk(reply);
     } else {
       if (!cfg.apiKey) throw new Error("Tap the top model pill and add your API key.");
@@ -3614,6 +3735,7 @@ function isMicOriginBlocked() {
 }
 
 const VOICE_SWITCH_MAP = [
+  { re: /\b(hinglish|roman\s*hindi|normal\s*hindi|indian\s*hindi)\b/i, code: "hi-IN-roman", name: "Hinglish", greet: "Haan bhai bilkul! Ab main normal Hinglish mein baat kar raha hoon. Batao, kya help karun?" },
   { re: /\b(hindi|हिन्दी)\b/i, code: "hi-IN", name: "Hindi", greet: "नमस्ते! अब मैं हिन्दी में बात कर रहा हूँ। बताओ, मैं तुम्हारे लिए क्या कर सकता हूँ?" },
   { re: /\b(telugu|తెలుగు)\b/i, code: "te-IN", name: "Telugu", greet: "నమస్కారం! ఇప్పుడు నేను తెలుగులో మాట్లాడుతున్నాను. చెప్పండి, మీ కోసం నేను ఏం చేయాలి?" },
   { re: /\b(tamil|தமிழ்)\b/i, code: "ta-IN", name: "Tamil", greet: "வணக்கம்! இப்போது நான் தமிழில் பேசுகிறேன். சொல்லுங்கள், உங்களுக்காக என்ன செய்யட்டும்?" },
@@ -3640,7 +3762,7 @@ const VOICE_SWITCH_MAP = [
 
 function createSmartAgentFromCommand(topicRaw) {
   const cleanTopic = String(topicRaw || "")
-    .replace(/^(make|create|build|add|new|setup|set up)\s+(me\s+)?(an?\s+)?(smart\s+|working\s+|custom\s+)?(ai\s+)?agent\s+(for|to|about|that|on)?\s*/i, "")
+    .replace(/^.*?(make|create|build|add|new|setup|set up)\s+(me\s+)?(a\s+|an\s+|the\s+)?(smart\s+|working\s+|custom\s+)?((ai\s+)?agent|workflow)\s*(of|for|to|about|that|on)?\s*/i, "")
     .replace(/[.!?]+$/g, "")
     .trim();
   const label = cleanTopic ? cleanTopic.replace(/\b\w/g, c => c.toUpperCase()).slice(0, 34) : "Custom Automation";
@@ -3686,7 +3808,7 @@ function tryInstantVoiceReply(cmd) {
   }
 
   // 2. Create a REAL working custom AI Agent by voice/chat ("make an AI agent for ...")
-  if (/\b(make|create|build|add|set up|setup)\b.*\b(ai\s+)?agent\b/.test(t) && !/\b(how many|what can|explain|list)\b/.test(t)) {
+  if (/\b(make|create|build|add|set up|setup)\b.*\b((ai\s+)?agent|workflow)\b/.test(t) && !/\b(how many|what can|explain|list)\b/.test(t)) {
     const ag = createSmartAgentFromCommand(raw);
     return "Done! I just created your new " + ag.name + " inside AI Agents Studio. It's ready to research trends, talk with you like a friend in any language, and run your workflow step by step. What task should we give it first?";
   }
@@ -3724,7 +3846,7 @@ function tryInstantVoiceReply(cmd) {
   }
 
   // Only use English canned greetings when an English language is selected
-  if (typeof voiceLang === "string" && !voiceLang.startsWith("en-")) return null;
+  if (typeof voiceLang === "string" && !voiceLang.startsWith("en-") && voiceLang !== "hi-IN-roman") return null;
 
   if (/\b(can you hear me|could you hear me|do you hear me|are you listening|are you hearing|hear me)\b/.test(t)) {
     return "Yes, I can hear you loud and clear! What would you like to do today?";
@@ -3771,7 +3893,7 @@ function scoreVoiceHumanQuality(v, lang) {
   let s = 0;
   const name = (v.name || "").toLowerCase();
   const vlang = (v.lang || "").toLowerCase();
-  const target = (lang || "en-US").toLowerCase();
+  const target = ((lang === "hi-IN-roman") ? "en-IN" : (lang || "en-US")).toLowerCase();
   const prefix = target.split("-")[0];
   if (vlang === target) s += 100;
   else if (vlang.startsWith(prefix)) s += 60;
@@ -3789,7 +3911,7 @@ function getRankedVoices(lang) {
   try {
     const all = window.speechSynthesis.getVoices() || [];
     if (!all.length) return [];
-    const prefix = (lang || "en-US").split("-")[0].toLowerCase();
+    const prefix = ((lang === "hi-IN-roman") ? "en-IN" : (lang || "en-US")).split("-")[0].toLowerCase();
     const matching = all.filter(v => (v.lang || "").toLowerCase().startsWith(prefix));
     const list = matching.length ? matching : all;
     return list.slice().sort((a, b) => scoreVoiceHumanQuality(b, lang) - scoreVoiceHumanQuality(a, lang));
@@ -3823,7 +3945,8 @@ if (gvaVoiceSelect) {
 if (gvaVoiceTestBtn) {
   gvaVoiceTestBtn.onclick = () => {
     unlockMobileSpeech();
-    const sample = voiceLang.startsWith("hi") ? "नमस्ते! मैं कोडिंग प्रो असिस्टेंट हूँ। अब मेरी आवाज़ कैसी लग रही है?"
+    const sample = (voiceLang === "hi-IN-roman") ? "Haan bhai! Main Coding Pro Assistant hoon. Ab batao, meri awaaz kaisi lag rahi hai?"
+      : voiceLang.startsWith("hi") ? "नमस्ते! मैं कोडिंग प्रो असिस्टेंट हूँ। अब मेरी आवाज़ कैसी लग रही है?"
       : voiceLang.startsWith("te") ? "నమస్కారం! నేను కోడింగ్ ప్రో అసిస్టెంట్. నా గొంతు ఇప్పుడు ఎలా ఉంది?"
       : voiceLang.startsWith("ta") ? "வணக்கம்! நான் கோடிங் ப்ரோ அசிஸ்டென்ட். இப்போது என் குரல் எப்படி இருக்கிறது?"
       : voiceLang.startsWith("es") ? "¡Hola! Soy Coding Pro Assistant. ¿Qué tal suena mi voz ahora?"
@@ -3876,7 +3999,7 @@ function pumpSpeechQueue(onAllDone) {
   gvaSpeakingQueueActive = true;
   try {
     const utt = new SpeechSynthesisUtterance(chunk);
-    utt.lang = voiceLang;
+    utt.lang = (voiceLang === "hi-IN-roman") ? "en-IN" : voiceLang;
     const chosen = pickBestVoice(voiceLang);
     if (chosen) utt.voice = chosen;
     utt.rate = 0.97;
@@ -3923,7 +4046,7 @@ function gvaStreamUpdate(soFar) {
   if (!("speechSynthesis" in window) || !clean) return false;
   // Speak the very first complete sentence immediately for instant reply!
   const remaining = clean.slice(gvaSpokenOffset);
-  const match = remaining.match(/^([\s\S]{22,}?[.!?])(?:\s|$)/);
+  const match = remaining.match(/^([\s\S]{16,}?[.!?,])(?:\s|$)/);
   if (match && gvaSpokenOffset < 420) {
     const sentence = match[1].trim();
     gvaSpokenOffset += match[0].length;
@@ -3956,7 +4079,7 @@ function gvaStreamFinish(fullReply, alreadyStarted) {
     if (gvaAutoLoop) {
       setTimeout(() => {
         if (gvaOpen && gvaState === "idle" && !isListening) startVoiceCommand(true, true);
-      }, 420);
+      }, 200);
     }
   };
   if (alreadyStarted) {
@@ -3986,7 +4109,7 @@ function speakText(rawText, forceInOverlay) {
       if (gvaAutoLoop && !isMicOriginBlocked() && !isListening) {
         setTimeout(() => {
           if (gvaOpen && gvaState === "idle" && !isListening) startVoiceCommand(true, true);
-        }, 420);
+        }, 200);
       }
     }
   });
@@ -4179,7 +4302,7 @@ function startVoiceCommand(handsFree, keepOverlay) {
   // reusing one instance causes silent "no-speech" / stuck mic bugs on Android.
   const rec = new SpeechRec();
   recognition = rec;
-  rec.lang = voiceLang || "en-US";
+  rec.lang = (voiceLang === "hi-IN-roman") ? "en-IN" : (voiceLang || "en-US");
   rec.interimResults = true;
   rec.continuous = false;
   rec.maxAlternatives = 1;
@@ -4267,7 +4390,8 @@ function startVoiceCommand(handsFree, keepOverlay) {
         submitLiveVoiceCommand(cmd);
       } else {
         const matched = routeVoiceAgentCommand(cmd);
-        if (matched && (activeStudioKey === "agents" || /agent|automate/i.test(cmd))) {
+        const wantsNewAg = /\b(make|create|build|add|set up|setup)\b.*\b((ai\s+)?agent|workflow)\b/i.test(cmd);
+        if (!wantsNewAg && matched && (activeStudioKey === "agents" || /agent|automate/i.test(cmd))) {
           selectedAgentId = matched.id;
           if (typeof renderAgentPageStrip === "function") renderAgentPageStrip();
           promptInput.value = `[Voice Command → Agent: ${matched.name}]\nGoal: ${matched.goal}\nWorkflow Steps:\n${matched.steps}\n\nTask Input: ${cmd}`;
