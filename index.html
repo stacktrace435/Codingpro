@@ -743,9 +743,9 @@
     width: 100%;
     max-width: 500px;
     min-height: 82px;
-    max-height: 200px;
+    max-height: 142px;
     overflow-y: auto;
-    padding: 14px 18px;
+    padding: 12px 16px;
     border-radius: 18px;
     background: rgba(255,255,255,0.05);
     border: 1px solid rgba(255,255,255,0.1);
@@ -1161,8 +1161,7 @@
     <div class="composer-bar">
       <button class="plus-btn" id="plusBtn" title="Upload photo, file, or skill">+</button>
       <div style="display:flex;align-items:center;gap:8px;">
-        <button class="mini-btn" id="quickVideoBtn">2D Video</button>
-        <button class="live-voice-btn" id="liveVoiceBtn" title="Open Google-style Live Voice Assistant"><span class="g-mini-dots"><i></i><i></i><i></i><i></i></span>Live</button>
+        <button class="live-voice-btn" id="liveVoiceBtn" title="Open Coding Pro Assistant (Live Voice)"><span class="g-mini-dots"><i></i><i></i><i></i><i></i></span>Live</button>
         <button class="mic-btn" id="micBtn" title="Voice input">🎙</button>
         <button class="send-btn" id="sendBtn" title="Send">↑</button>
       </div>
@@ -1303,7 +1302,7 @@
   <div class="gva-top">
     <div class="gva-mode-pill" id="gvaModePill">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:#60a5fa;flex-shrink:0;"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
-      <span id="gvaModeText">Coding Pro · Live</span>
+      <span id="gvaModeText">Coding Pro Assistant</span>
     </div>
     <div class="gva-top-actions">
       <select class="gva-lang-select" id="gvaLangSelect" title="Voice language">
@@ -1798,7 +1797,7 @@ document.getElementById("menuFilesBtn").onclick = () => { plusMenu.classList.rem
 document.getElementById("menuSkillsBtn").onclick = () => { plusMenu.classList.remove("open"); skillsModal.classList.add("open"); };
 document.getElementById("menuGalleryBtn").onclick = () => { plusMenu.classList.remove("open"); renderGallery(); galleryModal.classList.add("open"); };
 
-document.getElementById("quickVideoBtn").onclick = () => {
+(document.getElementById("quickVideoBtn")||{}).onclick = () => {
   const inp = document.getElementById("promptInput");
   if (!inp.value.trim()) inp.value = "Create a 25-second vertical 9:16 2D animated cartoon video with smooth motion, captions, and sound effects about: ";
   inp.focus();
@@ -1992,13 +1991,29 @@ async function sendPrompt() {
   promptInput.value = ""; promptInput.style.height = "auto";
   sendBtn.disabled = true;
 
-  const activeSkills = skills.filter(s => s.active).map(s => `[Skill: ${s.name}]\n${s.body}`).join("\n\n");
-  const activePlugins = plugins.filter(p => p.active).map(p => `[Plugin: ${p.name}]\n${p.body}`).join("\n\n");
+  const wantsBuildOrCode = /\b(build|create|code|write code|make a |generate|html|css|js|javascript|python|script|app|website|landing|page|video|animation|cartoon|canvas|game|component|fix bug|refactor|debug|deploy|sql|api|react)\b/i.test(userText) || filesToSend.length > 0 || photosToSend.length > 0;
+  const wantsVideo = /\b(video|animation|cartoon|2d|3d|canvas|short|reel|scene|storyboard)\b/i.test(userText) || (targetStudio && /video/i.test(targetStudio.name || ""));
+  const filteredSkills = skills.filter(s => {
+    if (!s.active) return false;
+    if (/video/i.test(s.name || "")) return wantsVideo;
+    return wantsBuildOrCode;
+  });
+  const filteredPlugins = plugins.filter(p => {
+    if (!p.active) return false;
+    if (/video/i.test(p.name || "")) return wantsVideo;
+    return wantsBuildOrCode;
+  });
+  const activeSkills = filteredSkills.map(s => `[Skill: ${s.name}]\n${s.body}`).join("\n\n");
+  const activePlugins = filteredPlugins.map(p => `[Plugin: ${p.name}]\n${p.body}`).join("\n\n");
   const filesCtx = filesToSend.map(f => `[Attached File: ${f.name}]\n${f.text}`).join("\n\n");
   const studioSys = targetStudio ? ("[Studio Mode: " + targetStudio.name + "]\n" + targetStudio.sys) : "";
-  const stackPref = (cfg.lang && cfg.lang !== "Auto") ? ("[Preferred Language/Stack: " + cfg.lang + "]") : "";
-  const motionPref = (cfg.motion && cfg.motion !== "Auto") ? ("[Motion Style: " + cfg.motion + " — use smooth GPU-accelerated CSS/JS transforms, easing curves, and tasteful micro-interactions]") : "";
-  const voiceFastHint = (typeof gvaOpen !== "undefined" && gvaOpen) ? "[Live Voice Mode: Start with a crisp, natural spoken answer (2-4 short sentences) right away so it speaks instantly, then add concise bullets or script lines if requested. Avoid long preambles.]" : "";
+  const stackPref = (wantsBuildOrCode && cfg.lang && cfg.lang !== "Auto") ? ("[Preferred Language/Stack: " + cfg.lang + "]") : "";
+  const motionPref = (wantsBuildOrCode && cfg.motion && cfg.motion !== "Auto") ? ("[Motion Style: " + cfg.motion + " — use smooth GPU-accelerated CSS/JS transforms, easing curves, and tasteful micro-interactions]") : "";
+  const voiceFastHint = (typeof gvaOpen !== "undefined" && gvaOpen)
+    ? (wantsBuildOrCode
+        ? "[Live Voice Mode: First give a crisp 1-2 sentence spoken confirmation of what you built, then provide the requested output cleanly.]"
+        : "[Coding Pro Assistant Voice Mode: Talk like a warm, sharp friend and teammate. Answer directly, naturally, and concisely in 1-3 short plain spoken sentences. Do NOT output HTML, CSS, JavaScript, or code blocks unless explicitly asked.]")
+    : "";
   const fullPrompt = [voiceFastHint, studioSys, stackPref, motionPref, activeSkills, activePlugins, filesCtx, userText || "Create based on the attached photo/files."].filter(Boolean).join("\n\n");
 
   const aiEl = renderMessageBubble("ai", "Thinking...", []);
@@ -3332,11 +3347,11 @@ function updateGvaModePill() {
   if (!gvaModeText) return;
   if (activeStudioKey === "agents" && typeof agents !== "undefined" && Array.isArray(agents)) {
     const ag = agents.find(a => a.id === selectedAgentId);
-    gvaModeText.textContent = ag ? (ag.name + " · Live") : "AI Agents · Live";
+    gvaModeText.textContent = ag ? (ag.name + " · Friend Mode") : "AI Agents · Friend Mode";
   } else if (typeof activeStudioKey !== "undefined" && activeStudioKey && typeof STUDIOS !== "undefined" && STUDIOS[activeStudioKey]) {
     gvaModeText.textContent = STUDIOS[activeStudioKey].name + " · Live";
   } else {
-    gvaModeText.textContent = "Coding Pro · Live";
+    gvaModeText.textContent = "Coding Pro Assistant";
   }
 }
 
@@ -3405,10 +3420,13 @@ function isMicOriginBlocked() {
 }
 
 function tryInstantVoiceReply(cmd) {
-  const t = String(cmd || "").trim().toLowerCase().replace(/[?.!]+$/g, "");
+  const t = String(cmd || "").trim().toLowerCase().replace(/[?.!,]+/g, " ").replace(/\s+/g, " ").trim();
   if (!t) return null;
-  if (/^(hi|hello|hey|hey coding pro|ok coding pro|good morning|good afternoon|good evening)$/.test(t)) {
-    return "Hi! I'm Coding Pro Live. What would you like me to build, research, or automate today?";
+  if (/\b(can you hear me|could you hear me|do you hear me|are you listening|are you hearing|hear me)\b/.test(t)) {
+    return "Yes, I can hear you loud and clear! What would you like to do today?";
+  }
+  if (/^(hi|hello|hey|yo|hi coding pro|hi coding bro|hello coding pro|hey coding pro|ok coding pro|good morning|good afternoon|good evening)(\s+there)?$/.test(t)) {
+    return "Hi! I'm Coding Pro Assistant. What would you like me to build, research, or automate today?";
   }
   if (/^(what is the time|what time is it|tell me the time|time now|time)$/.test(t)) {
     return "It's " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + ".";
@@ -3417,7 +3435,7 @@ function tryInstantVoiceReply(cmd) {
     return "Today is " + new Date().toLocaleDateString([], { weekday: "long", month: "long", day: "numeric", year: "numeric" }) + ".";
   }
   if (/^(who are you|what are you|what can you do|help)$/.test(t)) {
-    return "I'm your Coding Pro voice assistant. Ask me to build websites, apps, 2D videos, code, or command your YouTube, Instagram, and Facebook agents.";
+    return "I'm Coding Pro Assistant, your friendly AI teammate. Ask me any question, or tell me to build a website, app, 2D video, code, or run your YouTube, Instagram, and Facebook agents.";
   }
   return null;
 }
@@ -3425,6 +3443,8 @@ function tryInstantVoiceReply(cmd) {
 function cleanSpeechText(rawText) {
   return String(rawText || "")
     .replace(/```[\s\S]*?```/g, " Code is ready on screen. ")
+    .replace(/<![^>]*>/g, "")
+    .replace(/<[^>]+>/g, " ")
     .replace(/[#*_`>]/g, "")
     .replace(/https?:\/\/\S+/g, "link")
     .replace(/\s+/g, " ")
@@ -3619,6 +3639,8 @@ const gvaMicNote = document.getElementById("gvaMicNote");
 const gvaQuickForm = document.getElementById("gvaQuickForm");
 const gvaQuickInput = document.getElementById("gvaQuickInput");
 
+function targetStudioSafe() { return (typeof activeStudioKey !== 'undefined' && activeStudioKey && typeof STUDIOS !== 'undefined' && STUDIOS[activeStudioKey]); }
+
 function submitLiveVoiceCommand(rawCmd) {
   const cmd = String(rawCmd || "").trim();
   if (!cmd) return;
@@ -3626,6 +3648,21 @@ function submitLiveVoiceCommand(rawCmd) {
   if (gvaAiText) gvaAiText.textContent = "";
   const instant = tryInstantVoiceReply(cmd);
   if (instant) {
+    // Also write both spoken prompt & assistant reply into the chat history
+    if (typeof renderMessageBubble === "function") {
+      renderMessageBubble("user", cmd, []);
+      renderMessageBubble("ai", instant, []);
+    }
+    if (targetStudioSafe() && studioChats[activeStudioKey]) {
+      studioChats[activeStudioKey].push({ role: "user", text: cmd });
+      studioChats[activeStudioKey].push({ role: "ai", text: instant });
+      if (typeof saveStudioChats === "function") saveStudioChats();
+    } else if (typeof getCurrentChat === "function") {
+      const ch = getCurrentChat();
+      ch.messages.push({ role: "user", text: cmd });
+      ch.messages.push({ role: "ai", text: instant });
+      safeSet(CHATS_KEY, chats);
+    }
     if (gvaAiText) gvaAiText.textContent = instant;
     setGvaState("speaking");
     speakText(instant, true);
@@ -3887,7 +3924,64 @@ function handleOrbTap() {
 
 if (liveVoiceBtn) liveVoiceBtn.onclick = openLiveVoiceOverlay;
 if (talkToAgentBtn) talkToAgentBtn.onclick = openLiveVoiceOverlay;
-if (micBtn) micBtn.onclick = openLiveVoiceOverlay;
+function startChatDictation() {
+  unlockMobileSpeech();
+  if (isMicOriginBlocked()) {
+    openLiveVoiceOverlay();
+    return;
+  }
+  if (!SpeechRec) {
+    alert("Voice dictation requires Google Chrome, Edge, or Safari.");
+    return;
+  }
+  if (isListening) {
+    try { if (recognition) recognition.stop(); } catch (e) {}
+    return;
+  }
+  stopSpeaking();
+  releaseRecognition();
+  const baseText = promptInput.value ? (promptInput.value.trim() + " ") : "";
+  const rec = new SpeechRec();
+  recognition = rec;
+  rec.lang = voiceLang || "en-US";
+  rec.interimResults = true;
+  rec.continuous = false;
+  rec.maxAlternatives = 1;
+  rec.onstart = () => {
+    isListening = true;
+    if (micBtn) { micBtn.classList.add("listening"); micBtn.textContent = "■"; }
+    if (vaBar) { vaBarText.textContent = "Listening… writing into chat"; vaBar.classList.add("open"); }
+  };
+  rec.onresult = (ev) => {
+    let finalTxt = "";
+    let interimTxt = "";
+    for (let i = 0; i < ev.results.length; i++) {
+      const piece = (ev.results[i][0] && ev.results[i][0].transcript) ? ev.results[i][0].transcript : "";
+      if (ev.results[i].isFinal) finalTxt += piece + " ";
+      else interimTxt += piece;
+    }
+    promptInput.value = (baseText + finalTxt + interimTxt).trimStart();
+    promptInput.dispatchEvent(new Event("input"));
+  };
+  rec.onerror = (ev) => {
+    isListening = false;
+    if (micBtn) { micBtn.classList.remove("listening"); micBtn.textContent = "🎙"; }
+    if (vaBar) vaBar.classList.remove("open");
+    if (ev && (ev.error === "not-allowed" || ev.error === "service-not-allowed")) {
+      alert("Microphone permission is blocked. Tap the tune/lock icon left of the URL → Permissions → Microphone → Allow.");
+    }
+  };
+  rec.onend = () => {
+    isListening = false;
+    if (recognition === rec) recognition = null;
+    if (micBtn) { micBtn.classList.remove("listening"); micBtn.textContent = "🎙"; }
+    if (vaBar) vaBar.classList.remove("open");
+    promptInput.focus();
+  };
+  try { rec.start(); } catch (e) { isListening = false; recognition = null; }
+}
+
+if (micBtn) micBtn.onclick = startChatDictation;
 if (gvaOrbStage) gvaOrbStage.onclick = handleOrbTap;
 if (gvaTalkBtn) gvaTalkBtn.onclick = handleOrbTap;
 if (gvaMuteBtn) {
