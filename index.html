@@ -1,0 +1,3832 @@
+<!DOCTYPE html>
+<!--
+  Coding Pro — Minimal AI Chat, Gallery, Recent Chats & Streaming Video Studio
+  License: MIT License (Open Source, Free to use & host anywhere)
+  Cross-browser compatible: Chrome, Safari, Firefox, Edge, Brave, Opera, Samsung Internet
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#0b0d17" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<title>Coding Pro</title>
+<style>
+  :root {
+    --bg: #0b0d17;
+    --surface: #131829;
+    --surface-2: #1b223a;
+    --border: #2c365a;
+    --text: #edf2ff;
+    --muted: #8fa0c7;
+    --accent: #22d3ee;
+    --accent-2: #a78bfa;
+    --ok: #34d399;
+    --err: #fb7185;
+    --serif: Georgia, "Times New Roman", "Noto Serif", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--sans); }
+  body { display: flex; flex-direction: column; overflow: hidden; }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; flex-shrink: 0; gap: 8px;
+  }
+  .header-left, .header-right { display: flex; align-items: center; gap: 4px; }
+  .icon-btn {
+    width: 38px; height: 38px; border-radius: 10px;
+    border: 1px solid transparent; background: transparent;
+    color: var(--text); display: grid; place-items: center;
+    cursor: pointer; font-size: 1.1rem;
+  }
+  .icon-btn:hover { background: var(--surface); border-color: var(--border); }
+  .pill-badge {
+    font-size: 0.78rem; color: var(--muted);
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 999px; padding: 5px 12px; cursor: pointer;
+    display: flex; align-items: center; gap: 6px; white-space: nowrap;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+
+  main { flex: 1; overflow-y: auto; display: flex; flex-direction: column; padding: 0 16px 16px; }
+  .welcome {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center; gap: 14px; padding: 20px;
+  }
+  .starburst { width: 54px; height: 54px; }
+  .welcome h1 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 1.85rem; }
+  .welcome p { margin: 0; font-size: 0.88rem; color: var(--muted); max-width: 320px; line-height: 1.45; }
+
+  .messages { display: flex; flex-direction: column; gap: 14px; max-width: 760px; width: 100%; margin: 0 auto; padding-top: 8px; }
+  .msg { border-radius: 16px; padding: 11px 14px; font-size: 0.92rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+  .msg.user { align-self: flex-end; background: var(--surface-2); border: 1px solid var(--border); max-width: 88%; }
+  .msg.ai { align-self: flex-start; background: transparent; padding: 4px 2px; width: 100%; }
+  .msg-imgs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+  .msg-imgs img { width: 92px; height: 92px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); }
+
+  .video-card { margin-top: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+  .video-card iframe { width: 100%; height: 360px; border: none; background: #0d1320; display: block; }
+  .video-card-bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 12px; background: #20201e; border-top: 1px solid var(--border); }
+  .mini-btn {
+    background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 11px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+  }
+  .mini-btn.accent { background: var(--accent); color: #191918; border-color: var(--accent); }
+  .mini-btn.ok { background: rgba(52, 211, 153, 0.14); color: var(--ok); border-color: rgba(52, 211, 153, 0.4); }
+
+  /* Composer */
+  .composer-wrap { padding: 6px 14px 14px; max-width: 760px; width: 100%; margin: 0 auto; flex-shrink: 0; position: relative; }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .chip {
+    font-size: 0.74rem; padding: 3px 10px; border-radius: 999px;
+    background: rgba(52, 211, 153, 0.12); color: var(--ok);
+    border: 1px solid rgba(52, 211, 153, 0.35);
+    display: flex; align-items: center; gap: 5px; cursor: pointer;
+  }
+  .chip.att { background: rgba(217, 119, 87, 0.14); color: #f6b29a; border-color: rgba(217, 119, 87, 0.45); }
+  .composer {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 22px; padding: 11px 12px 10px 14px;
+    display: flex; flex-direction: column; gap: 9px;
+  }
+  .composer textarea {
+    width: 100%; min-height: 28px; max-height: 140px;
+    border: none; outline: none; resize: none; background: transparent;
+    color: var(--text); font-family: var(--sans); font-size: 0.98rem; line-height: 1.4;
+  }
+  .composer textarea::placeholder { color: var(--muted); }
+  .composer-bar { display: flex; align-items: center; justify-content: space-between; }
+  .plus-btn {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 1px solid var(--border); background: transparent;
+    color: var(--text); font-size: 1.25rem; line-height: 1;
+    display: grid; place-items: center; cursor: pointer;
+  }
+  .plus-btn:hover { background: var(--surface-2); }
+  .send-btn {
+    width: 36px; height: 36px; border-radius: 50%; border: none;
+    background: var(--accent); color: #191918; font-size: 1rem;
+    font-weight: 800; cursor: pointer; display: grid; place-items: center;
+  }
+  .send-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* Plus popup menu */
+  .plus-menu {
+    position: absolute; bottom: 72px; left: 16px;
+    background: #232321; border: 1px solid var(--border);
+    border-radius: 14px; padding: 6px; min-width: 210px;
+    display: none; flex-direction: column; gap: 4px; z-index: 35;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  }
+  .plus-menu.open { display: flex; }
+  .plus-menu button {
+    background: transparent; border: none; color: var(--text);
+    text-align: left; padding: 10px 12px; border-radius: 9px;
+    font-size: 0.88rem; font-weight: 500; cursor: pointer;
+    display: flex; align-items: center; gap: 9px;
+  }
+  .plus-menu button:hover { background: var(--surface-2); }
+
+  /* Modals / Drawers */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.68);
+    display: none; align-items: flex-end; justify-content: center; z-index: 50;
+  }
+  .modal-bg.open { display: flex; }
+  .sheet {
+    width: 100%; max-width: 580px; max-height: 84vh; overflow-y: auto;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px 20px 0 0; padding: 16px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .sheet-head { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 1rem; }
+  .sheet input, .sheet select, .sheet textarea {
+    width: 100%; background: #1b1b1a; color: var(--text);
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 9px 11px; font-family: var(--sans); font-size: 0.88rem;
+  }
+  .sheet textarea { min-height: 80px; font-family: var(--mono); font-size: 0.8rem; }
+  .list-row {
+    background: #1f1f1d; border: 1px solid var(--border);
+    border-radius: 11px; padding: 10px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .list-row.active { border-color: var(--ok); }
+  .gallery-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
+  }
+  .gal-card {
+    background: #1c1c1a; border: 1px solid var(--border);
+    border-radius: 12px; overflow: hidden; display: flex; flex-direction: column;
+  }
+  .gal-card img { width: 100%; height: 120px; object-fit: cover; display: block; }
+  .gal-thumb-vid {
+    height: 120px; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #25202d, #1c2838);
+    font-size: 0.84rem; color: var(--accent); font-weight: 700;
+  }
+  .gal-meta { padding: 8px; display: flex; flex-direction: column; gap: 6px; font-size: 0.76rem; }
+
+  /* Slide-out Sidebar */
+  .sidebar-bg {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.58);
+    display: none; z-index: 60;
+  }
+  .sidebar-bg.open { display: block; }
+  .sidebar {
+    position: fixed; top: 0; bottom: 0; left: 0;
+    width: 280px; max-width: 84vw;
+    background: #1f1f1d; border-right: 1px solid var(--border);
+    transform: translateX(-100%); transition: transform 0.2s ease;
+    z-index: 65; display: flex; flex-direction: column;
+    padding: 14px 12px; gap: 10px;
+  }
+  .sidebar.open { transform: translateX(0); }
+  .sb-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-weight: 700; font-size: 1rem; padding: 2px 4px;
+  }
+  .sb-nav {
+    display: flex; flex-direction: column; gap: 4px;
+    border-bottom: 1px solid var(--border); padding-bottom: 10px;
+  }
+  .sb-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 10px; border-radius: 10px;
+    background: transparent; border: none; color: var(--text);
+    font-size: 0.9rem; font-weight: 500; cursor: pointer; text-align: left;
+  }
+  .sb-item:hover { background: var(--surface-2); }
+  .sb-item .sb-badge {
+    margin-left: auto; font-size: 0.72rem; color: var(--ok);
+    background: rgba(52, 211, 153, 0.14); padding: 1px 7px; border-radius: 999px;
+  }
+  .sb-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; padding: 2px 6px; font-weight: 700; }
+  .sb-recent { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
+  .sb-chat-btn {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 8px 10px; border-radius: 9px; background: transparent;
+    border: 1px solid transparent; color: var(--text); cursor: pointer;
+    font-size: 0.84rem; text-align: left;
+  }
+  .sb-chat-btn:hover { background: var(--surface-2); }
+  .sb-chat-btn.active { background: var(--surface); border-color: var(--border); color: var(--accent); }
+  .sb-chat-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .sb-del { background: transparent; border: none; color: var(--muted); cursor: pointer; font-size: 0.95rem; padding: 0 3px; }
+  .sb-del:hover { color: var(--err); }
+
+  body[data-theme="ember"] {
+    --bg: #120d0c;
+    --surface: #1e1513;
+    --surface-2: #2a1d1a;
+    --border: #442f2a;
+    --text: #fff3eb;
+    --muted: #bfa195;
+    --accent: #f59e0b;
+    --accent-2: #f97316;
+  }
+  body[data-theme="emerald"] {
+    --bg: #07120f;
+    --surface: #0e201b;
+    --surface-2: #163029;
+    --border: #234d41;
+    --text: #e6fff7;
+    --muted: #85b8a8;
+    --accent: #10b981;
+    --accent-2: #2dd4bf;
+  }
+  body {
+    background:
+      radial-gradient(circle at 18% 12%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 42%),
+      radial-gradient(circle at 85% 88%, color-mix(in srgb, var(--accent-2) 14%, transparent), transparent 45%),
+      var(--bg);
+  }
+  .send-btn {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2)) !important;
+    color: #071019 !important;
+  }
+  .mini-btn.accent {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2)) !important;
+    color: #071019 !important;
+    border-color: transparent !important;
+  }
+  .mic-btn {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 1px solid var(--border); background: transparent;
+    color: var(--text); font-size: 0.98rem;
+    display: grid; place-items: center; cursor: pointer;
+  }
+  .mic-btn.listening {
+    border-color: var(--err);
+    background: rgba(251, 113, 133, 0.2);
+    color: var(--err);
+  }
+  .theme-pills { display: flex; gap: 6px; }
+  .theme-pill {
+    flex: 1; padding: 8px 6px; border-radius: 9px;
+    border: 1px solid var(--border); background: #101423;
+    color: var(--text); font-size: 0.78rem; font-weight: 600; cursor: pointer;
+  }
+  .theme-pill.active { border-color: var(--accent); color: var(--accent); }
+  .welcome h1 {
+    background: linear-gradient(135deg, var(--text), var(--accent), var(--accent-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .brand-eyebrow {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+  }
+  .quick-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    width: 100%;
+    max-width: 380px;
+    margin-top: 8px;
+  }
+  .q-card {
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 10px 11px;
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    transition: 0.14s ease;
+  }
+  .q-card:hover {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  }
+  .q-title { font-size: 0.84rem; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  .q-sub { font-size: 0.72rem; color: var(--muted); }
+
+  /* Dedicated Studio Page Banner */
+  .studio-banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .studio-banner.open { display: flex; }
+  .studio-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .studio-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    display: grid; place-items: center; font-size: 1.15rem; flex-shrink: 0;
+  }
+  .studio-text b { display: block; font-size: 0.94rem; line-height: 1.2; }
+  .studio-text span { display: block; font-size: 0.74rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .studio-empty {
+    text-align: center;
+    padding: 36px 20px 16px;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .studio-empty h2 {
+    margin: 0;
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 1.45rem;
+    color: var(--text);
+  }
+  .studio-starters {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 6px;
+    max-width: 420px;
+  }
+  .starter-chip {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 0.76rem;
+    cursor: pointer;
+  }
+  .starter-chip:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Cross-browser fallbacks for Safari, Firefox, Edge, Brave, Opera, Samsung Internet */
+  body {
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(circle at 18% 12%, rgba(34, 211, 238, 0.12), transparent 42%),
+      radial-gradient(circle at 85% 88%, rgba(167, 139, 250, 0.14), transparent 45%);
+  }
+  .welcome h1 {
+    color: #edf2ff;
+    -webkit-text-fill-color: transparent;
+    background: -webkit-linear-gradient(135deg, var(--text), var(--accent), var(--accent-2));
+    background: linear-gradient(135deg, var(--text), var(--accent), var(--accent-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+  .brand-eyebrow {
+    border-color: rgba(34, 211, 238, 0.45);
+    background: rgba(34, 211, 238, 0.10);
+  }
+  .q-card:hover {
+    border-color: var(--accent);
+    background: rgba(34, 211, 238, 0.09);
+  }
+  .studio-icon {
+    background: rgba(34, 211, 238, 0.16);
+    border-color: rgba(34, 211, 238, 0.45);
+  }
+  button, input, select, textarea {
+    -webkit-appearance: none;
+    appearance: none;
+    font-family: inherit;
+  }
+  select {
+    background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+    background-position: calc(100% - 16px) calc(50% - 2px), calc(100% - 11px) calc(50% - 2px);
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+    padding-right: 28px;
+  }
+
+  .agents-page-strip {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .agents-page-strip.open { display: flex; }
+  .agent-strip-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 0.78rem; font-weight: 700; color: var(--muted);
+  }
+  .agent-scroll {
+    display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px;
+  }
+  .agent-pill-card {
+    min-width: 175px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 9px 10px;
+    display: flex; flex-direction: column; gap: 4px;
+    flex-shrink: 0;
+  }
+  .agent-pill-card.active {
+    border-color: var(--accent);
+    background: rgba(34, 211, 238, 0.12);
+  }
+  .agent-pill-card b { font-size: 0.82rem; color: var(--text); }
+  .agent-pill-card span { font-size: 0.7rem; color: var(--muted); line-height: 1.3; }
+  .agent-pill-card button {
+    margin-top: 4px; padding: 4px 8px; font-size: 0.72rem;
+    border-radius: 7px; border: none; cursor: pointer; font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #071019;
+  }
+
+  .net-banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 14px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    background: #3f1d28;
+    color: #fecdd3;
+    border-bottom: 1px solid #fb7185;
+    flex-shrink: 0;
+  }
+  .net-banner.open { display: flex; }
+  .net-banner.online {
+    background: #0d2e24;
+    color: #a7f3d0;
+    border-bottom-color: #34d399;
+  }
+
+  .va-speaking {
+    border-color: var(--accent) !important;
+    background: rgba(34, 211, 238, 0.2) !important;
+    color: var(--accent) !important;
+  }
+  .va-pill-bar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 14px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    background: rgba(34, 211, 238, 0.14);
+    color: var(--accent);
+    border-bottom: 1px solid rgba(34, 211, 238, 0.35);
+    flex-shrink: 0;
+  }
+  .va-pill-bar.open { display: flex; }
+
+  /* --- Google-Style Live Voice Assistant --- */
+  .live-voice-btn {
+    height: 36px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(66, 133, 244, 0.55);
+    background: linear-gradient(135deg, rgba(66,133,244,0.22), rgba(52,168,83,0.16), rgba(251,188,5,0.16), rgba(234,67,53,0.18));
+    color: #fff;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: transform .15s, box-shadow .15s;
+    flex-shrink: 0;
+  }
+  .live-voice-btn:hover { transform: scale(1.04); box-shadow: 0 0 14px rgba(66,133,244,0.35); }
+  .live-voice-btn .g-mini-dots { display: inline-flex; gap: 2px; align-items: center; height: 12px; }
+  .live-voice-btn .g-mini-dots i {
+    display: block; width: 3px; border-radius: 2px;
+    animation: gMiniWave 1.2s ease-in-out infinite;
+  }
+  .live-voice-btn .g-mini-dots i:nth-child(1) { height: 6px; background: #4285F4; animation-delay: 0s; }
+  .live-voice-btn .g-mini-dots i:nth-child(2) { height: 11px; background: #EA4335; animation-delay: .15s; }
+  .live-voice-btn .g-mini-dots i:nth-child(3) { height: 8px; background: #FBBC05; animation-delay: .3s; }
+  .live-voice-btn .g-mini-dots i:nth-child(4) { height: 10px; background: #34A853; animation-delay: .45s; }
+  @keyframes gMiniWave { 0%,100%{transform:scaleY(.6);} 50%{transform:scaleY(1.15);} }
+
+  .gva-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9990;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 20px 30px;
+    background: rgba(6, 9, 19, 0.94);
+    background-image: radial-gradient(circle at 50% 44%, rgba(66,133,244,0.16), transparent 52%),
+                      radial-gradient(circle at 30% 62%, rgba(52,168,83,0.09), transparent 45%),
+                      radial-gradient(circle at 72% 58%, rgba(234,67,53,0.09), transparent 45%);
+    -webkit-backdrop-filter: blur(22px);
+    backdrop-filter: blur(22px);
+    color: #f8fafc;
+    overflow: hidden;
+  }
+  .gva-overlay.open { display: flex; }
+
+  .gva-top {
+    width: 100%;
+    max-width: 560px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    z-index: 2;
+  }
+  .gva-mode-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.14);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #e2e8f0;
+    max-width: 68%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .gva-top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .gva-pill-btn {
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.07);
+    color: #cbd5e1;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .gva-pill-btn.active {
+    border-color: rgba(66,133,244,0.75);
+    background: rgba(66,133,244,0.22);
+    color: #93c5fd;
+  }
+  .gva-lang-select {
+    padding: 5px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(15,23,42,0.85);
+    color: #e2e8f0;
+    font-size: 0.72rem;
+    outline: none;
+    cursor: pointer;
+  }
+
+  .gva-center {
+    flex: 1;
+    width: 100%;
+    max-width: 540px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    padding: 12px 0;
+  }
+
+  .gva-orb-stage {
+    position: relative;
+    width: 210px;
+    height: 210px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .gva-ring {
+    position: absolute;
+    inset: 14px;
+    border-radius: 50%;
+    border: 2px solid rgba(66,133,244,0.25);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .25s;
+  }
+  .gva-overlay.state-listening .gva-ring {
+    opacity: 1;
+    animation: gvaRipple 2.2s ease-out infinite;
+  }
+  .gva-overlay.state-listening .gva-ring.r2 { animation-delay: .75s; border-color: rgba(52,168,83,0.28); }
+  .gva-overlay.state-listening .gva-ring.r3 { animation-delay: 1.5s; border-color: rgba(251,188,5,0.24); }
+  .gva-overlay.state-speaking .gva-ring {
+    opacity: 1;
+    animation: gvaRipple 1.6s ease-out infinite;
+    border-color: rgba(66,133,244,0.38);
+  }
+  .gva-overlay.state-speaking .gva-ring.r2 { animation-delay: .5s; border-color: rgba(234,67,53,0.32); }
+  @keyframes gvaRipple {
+    0% { transform: scale(0.9); opacity: 0.75; }
+    100% { transform: scale(1.42); opacity: 0; }
+  }
+
+  .gva-orb {
+    position: relative;
+    width: 146px;
+    height: 146px;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, #4285F4, #34A853, #FBBC05, #EA4335, #4285F4);
+    box-shadow: 0 0 38px rgba(66,133,244,0.45), inset 0 0 28px rgba(255,255,255,0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform .18s ease, box-shadow .25s ease;
+    animation: gvaSpin 9s linear infinite;
+  }
+  .gva-orb::after {
+    content: "";
+    position: absolute;
+    inset: 6px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 38% 32%, rgba(255,255,255,0.18), rgba(8,12,24,0.88) 68%);
+  }
+  .gva-overlay.state-listening .gva-orb {
+    animation-duration: 5s;
+    box-shadow: 0 0 54px rgba(66,133,244,0.65), 0 0 90px rgba(52,168,83,0.25);
+  }
+  .gva-overlay.state-thinking .gva-orb {
+    animation-duration: 1.8s;
+    box-shadow: 0 0 60px rgba(251,188,5,0.55), 0 0 90px rgba(66,133,244,0.4);
+  }
+  .gva-overlay.state-speaking .gva-orb {
+    animation-duration: 3.6s;
+    box-shadow: 0 0 64px rgba(66,133,244,0.7), 0 0 96px rgba(234,67,53,0.28);
+  }
+  @keyframes gvaSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  /* Upright wave bars inside orb (do not spin) */
+  .gva-bars {
+    position: absolute;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 54px;
+    pointer-events: none;
+  }
+  .gva-bars span {
+    display: block;
+    width: 7px;
+    height: 16px;
+    border-radius: 999px;
+    transition: height .12s ease;
+  }
+  .gva-bars span:nth-child(1) { background: #4285F4; }
+  .gva-bars span:nth-child(2) { background: #EA4335; }
+  .gva-bars span:nth-child(3) { background: #FBBC05; }
+  .gva-bars span:nth-child(4) { background: #34A853; }
+  .gva-bars span:nth-child(5) { background: #4285F4; }
+
+  .gva-overlay.state-listening .gva-bars span,
+  .gva-overlay.state-speaking .gva-bars span {
+    animation: gvaBarBounce 0.9s ease-in-out infinite;
+  }
+  .gva-overlay.state-listening .gva-bars span:nth-child(2),
+  .gva-overlay.state-speaking .gva-bars span:nth-child(2) { animation-delay: .12s; }
+  .gva-overlay.state-listening .gva-bars span:nth-child(3),
+  .gva-overlay.state-speaking .gva-bars span:nth-child(3) { animation-delay: .24s; }
+  .gva-overlay.state-listening .gva-bars span:nth-child(4),
+  .gva-overlay.state-speaking .gva-bars span:nth-child(4) { animation-delay: .36s; }
+  .gva-overlay.state-listening .gva-bars span:nth-child(5),
+  .gva-overlay.state-speaking .gva-bars span:nth-child(5) { animation-delay: .48s; }
+  .gva-overlay.state-thinking .gva-bars span {
+    animation: gvaThinkPulse 1.1s ease-in-out infinite;
+    height: 12px;
+  }
+  @keyframes gvaBarBounce {
+    0%, 100% { height: 14px; }
+    50% { height: 46px; }
+  }
+  @keyframes gvaThinkPulse {
+    0%, 100% { opacity: 0.4; transform: scale(0.85); }
+    50% { opacity: 1; transform: scale(1.25); }
+  }
+
+  .gva-state-label {
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: #93c5fd;
+    min-height: 22px;
+  }
+  .gva-overlay.state-thinking .gva-state-label { color: #fde68a; }
+  .gva-overlay.state-speaking .gva-state-label { color: #86efac; }
+  .gva-overlay.state-idle .gva-state-label { color: #94a3b8; }
+
+  .gva-caption-box {
+    width: 100%;
+    max-width: 500px;
+    min-height: 82px;
+    max-height: 200px;
+    overflow-y: auto;
+    padding: 14px 18px;
+    border-radius: 18px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    text-align: center;
+  }
+  .gva-user-text {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #f8fafc;
+    line-height: 1.45;
+    min-height: 20px;
+  }
+  .gva-ai-text {
+    font-size: 0.92rem;
+    color: #cbd5e1;
+    line-height: 1.5;
+    margin-top: 8px;
+  }
+
+  .gva-chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 7px;
+    max-width: 500px;
+  }
+  .gva-chip {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.06);
+    color: #e2e8f0;
+    font-size: 0.76rem;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .gva-chip:hover { background: rgba(66,133,244,0.22); border-color: rgba(66,133,244,0.5); }
+
+  .gva-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    z-index: 2;
+  }
+  .gva-ctrl {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    font-size: 1.35rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform .15s, background .15s;
+  }
+  .gva-ctrl:hover { transform: scale(1.06); }
+  .gva-ctrl.primary {
+    width: 68px;
+    height: 68px;
+    background: linear-gradient(135deg, #4285F4, #2563eb);
+    border: none;
+    box-shadow: 0 6px 24px rgba(66,133,244,0.45);
+    font-size: 1.55rem;
+  }
+  .gva-ctrl.end {
+    background: rgba(234,67,53,0.9);
+    border: none;
+    box-shadow: 0 6px 20px rgba(234,67,53,0.35);
+  }
+
+  /* Google 4-color bottom edge glow bar inside main chat while voice active */
+  .gva-edge-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 4px;
+    z-index: 9991;
+    display: none;
+    background: linear-gradient(90deg, #4285F4, #EA4335, #FBBC05, #34A853, #4285F4);
+    background-size: 200% 100%;
+    animation: gvaGlowSlide 2.2s linear infinite;
+  }
+  .gva-overlay.open ~ .gva-edge-bar { display: block; }
+  @keyframes gvaGlowSlide { 0%{background-position:0% 0;} 100%{background-position:200% 0;} }
+
+
+  .gva-center-svg {
+    position: absolute;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    pointer-events: none;
+    transition: opacity .2s ease, transform .2s ease;
+    filter: drop-shadow(0 0 10px rgba(66,133,244,0.65));
+  }
+  .gva-overlay.state-listening .gva-center-svg,
+  .gva-overlay.state-speaking .gva-center-svg { opacity: 0; transform: scale(0.7); }
+  .gva-overlay.state-idle .gva-bars,
+  .gva-overlay.state-thinking .gva-bars { opacity: 0; }
+  .gva-bars { transition: opacity .2s ease; }
+  .gva-overlay.state-thinking .gva-center-svg svg { animation: gvaSpinIcon 1.4s linear infinite; }
+  @keyframes gvaSpinIcon { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+
+  .gva-quick-bar {
+    width: 100%;
+    max-width: 500px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px 6px 14px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.16);
+    margin-top: 2px;
+  }
+  .gva-quick-bar input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #f8fafc;
+    font-size: 0.88rem;
+  }
+  .gva-quick-bar input::placeholder { color: #94a3b8; }
+  .gva-quick-send {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: none;
+    background: linear-gradient(135deg, #4285F4, #2563eb);
+    color: #fff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .gva-mic-note {
+    font-size: 0.72rem;
+    color: #fbbf24;
+    background: rgba(251,191,36,0.12);
+    border: 1px solid rgba(251,191,36,0.35);
+    border-radius: 10px;
+    padding: 6px 12px;
+    max-width: 480px;
+    text-align: center;
+    line-height: 1.38;
+    display: none;
+  }
+  .gva-mic-note.show { display: block; }
+
+</style>
+</head>
+<body>
+<div class="sidebar-bg" id="sidebarBg"></div>
+<aside class="sidebar" id="sidebar">
+  <div class="sb-head">
+    <span>Coding Pro</span>
+    <button class="icon-btn" id="closeSidebarBtn" style="width:32px;height:32px;">×</button>
+  </div>
+  <div class="sb-nav">
+    <button class="sb-item" id="sbNewChatBtn">＋ New Chat</button>
+    <button class="sb-item" id="sbPluginsBtn">🧩 Plugins <span class="sb-badge" id="sbPluginCount">0</span></button>
+    <button class="sb-item" id="sbAgentsBtn">🤖 AI Agents <span class="sb-badge" id="sbAgentCount">0</span></button>
+    <button class="sb-item" id="sbSkillsBtn">⚡ Skills</button>
+    <button class="sb-item" id="sbPagesBtn">📄 Pages <span class="sb-badge" id="sbPageCount">0</span></button>
+    <button class="sb-item" id="sbGalleryBtn">🖼 Gallery</button>
+    <button class="sb-item" id="sbSelfEditBtn">🛠 Edit Coding Pro</button>
+    <button class="sb-item" id="sbThemeBtn">🎨 Switch Theme</button>
+  </div>
+  <div class="sb-label">Recent Chats</div>
+  <div class="sb-recent" id="sbRecentList"></div>
+</aside>
+
+<!-- Plugins Modal -->
+<div class="modal-bg" id="pluginsModal">
+  <div class="sheet">
+    <div class="sheet-head">
+      <span>🧩 Plugins</span>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button class="mini-btn accent" id="toggleAddPluginBtn" title="Add Plugin">＋ Add</button>
+        <button class="mini-btn" id="closePluginsBtn">Close</button>
+      </div>
+    </div>
+    <div id="addPluginForm" style="display:none;flex-direction:column;gap:8px;background:#1f1f1d;border:1px solid var(--border);border-radius:12px;padding:10px;">
+      <label style="font-size:0.76rem;color:var(--muted);">Install from GitHub Repo URL</label>
+      <div style="display:flex;gap:6px;">
+        <input type="text" id="pluginGhUrl" placeholder="https://github.com/user/repo" />
+        <button class="mini-btn accent" id="installPluginGhBtn">Install</button>
+      </div>
+      <label style="font-size:0.76rem;color:var(--muted);">Or upload plugin file (.md / .json / .js / .txt)</label>
+      <input type="file" id="pluginFileInput" accept=".md,.json,.js,.txt" />
+      <input type="text" id="customPluginName" placeholder="Or custom plugin name" />
+      <textarea id="customPluginBody" placeholder="Custom plugin instructions..."></textarea>
+      <button class="mini-btn ok" id="saveCustomPluginBtn">Save Plugin</button>
+    </div>
+    <div id="pluginMsg" style="font-size:0.78rem;color:var(--muted);"></div>
+    <div style="font-size:0.76rem;color:var(--muted);">Tip: In chat, paste any GitHub link and type <b>"install this"</b> to install it automatically.</div>
+    <div id="pluginsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+  </div>
+</div>
+
+<!-- Plugin Detail Modal -->
+<div class="modal-bg" id="pluginDetailModal">
+  <div class="sheet">
+    <div class="sheet-head">
+      <span id="pdTitle">🧩 Plugin</span>
+      <button class="mini-btn" id="pdBackBtn">← Back</button>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <span id="pdSource" class="chip" style="cursor:default;">Built-in</span>
+      <span id="pdStatus" class="chip" style="cursor:default;">Active</span>
+    </div>
+    <div id="pdDesc" style="font-size:0.9rem;line-height:1.45;color:var(--text);"></div>
+    <div style="background:#1f1f1d;border:1px solid var(--border);border-radius:11px;padding:10px;">
+      <div style="font-size:0.78rem;font-weight:700;color:var(--accent);margin-bottom:6px;">What you can use this plugin for</div>
+      <ul id="pdUses" style="margin:0;padding-left:18px;font-size:0.83rem;color:var(--text);display:flex;flex-direction:column;gap:4px;"></ul>
+    </div>
+    <details style="background:#1a1a18;border:1px solid var(--border);border-radius:10px;padding:8px 10px;">
+      <summary style="cursor:pointer;font-size:0.8rem;color:var(--muted);">View plugin instructions</summary>
+      <pre id="pdBody" style="margin:8px 0 0;white-space:pre-wrap;font-family:var(--mono);font-size:0.75rem;color:var(--muted);max-height:160px;overflow-y:auto;"></pre>
+    </details>
+    <div style="display:flex;gap:8px;margin-top:4px;">
+      <button class="mini-btn accent" id="pdTryBtn" style="flex:1;padding:11px;font-size:0.92rem;">💬 Try in Chat</button>
+      <button class="mini-btn" id="pdToggleBtn" style="padding:11px;">Turn Off</button>
+    </div>
+  </div>
+</div>
+
+<!-- Pages Manager Modal -->
+
+<!-- AI Agents Workflow Modal -->
+<div class="modal-bg" id="agentsModal">
+  <div class="sheet">
+    <div class="sheet-head">
+      <span>🤖 AI Agents (Workflow Automation)</span>
+      <div style="display:flex;gap:6px;">
+        <button class="mini-btn accent" id="toggleAddAgentBtn">＋ New Agent</button>
+        <button class="mini-btn" id="closeAgentsBtn">Close</button>
+      </div>
+    </div>
+    <div id="addAgentForm" style="display:none;flex-direction:column;gap:8px;background:#1f1f1d;border:1px solid var(--border);border-radius:12px;padding:10px;">
+      <input type="text" id="newAgentName" placeholder="Agent name (e.g. YouTube Shorts Automator)" />
+      <input type="text" id="newAgentGoal" placeholder="Short goal (what this agent automates)" />
+      <textarea id="newAgentSteps" placeholder="Workflow steps (one step per line):&#10;1. Write a strong 2-second hook&#10;2. Generate locked character sheet&#10;3. Create 6 scene prompts + SFX cues&#10;4. Build HTML5 animated preview"></textarea>
+      <button class="mini-btn ok" id="saveAgentBtn">Save AI Agent</button>
+    </div>
+    <div id="agentsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="pagesModal">
+  <div class="sheet">
+    <div class="sheet-head">
+      <span>📄 Pages</span>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button class="mini-btn accent" id="toggleAddPageBtn">＋ Add Page</button>
+        <button class="mini-btn" id="closePagesBtn">Close</button>
+      </div>
+    </div>
+    <div id="addPageForm" style="display:none;flex-direction:column;gap:8px;background:#1f1f1d;border:1px solid var(--border);border-radius:12px;padding:10px;">
+      <input type="text" id="newPageTitle" placeholder="Page name (e.g. about.html or Chapter 1)" />
+      <select id="newPageType">
+        <option value="landing">Landing / Website Page</option>
+        <option value="book">Book Chapter Page</option>
+        <option value="app">Mini Web App Page</option>
+        <option value="blank">Blank HTML Page</option>
+      </select>
+      <button class="mini-btn ok" id="createPageBtn">Create Page</button>
+    </div>
+    <div id="pagesList" style="display:flex;flex-direction:column;gap:8px;"></div>
+  </div>
+</div>
+
+<!-- Page Editor & Preview Modal -->
+<div class="modal-bg" id="pageEditorModal">
+  <div class="sheet" style="max-height:90vh;">
+    <div class="sheet-head">
+      <span id="peTitle">Edit Page</span>
+      <button class="mini-btn" id="peBackBtn">← Pages</button>
+    </div>
+    <textarea id="peCode" style="min-height:170px;"></textarea>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;">
+      <button class="mini-btn accent" id="pePreviewBtn">▶ Preview</button>
+      <button class="mini-btn ok" id="peChatBtn">💬 Improve in Chat</button>
+      <button class="mini-btn" id="peDownloadBtn">Download .html</button>
+    </div>
+    <iframe id="peFrame" sandbox="allow-scripts" style="width:100%;height:240px;border:1px solid var(--border);border-radius:10px;background:#fff;display:none;"></iframe>
+  </div>
+</div>
+
+
+
+<header>
+  <div class="header-left">
+    <button class="icon-btn" id="openRecentBtn" title="Recent Chats">☰</button>
+    <button class="icon-btn" id="openGalleryBtn" title="Gallery">🖼</button>
+  </div>
+  <button class="pill-badge" id="openSettingsBtn">
+    <span class="dot"></span>
+    <span id="activeModelLabel">Gemini · Ready</span>
+  </button>
+  <div class="header-right">
+    <button class="icon-btn" id="voiceReplyBtn" title="Voice Assistant Reply (Speak answers out loud)">🔊</button>
+    <button class="icon-btn" id="newChatBtn" title="New Chat">+</button>
+  </div>
+</header>
+<div class="net-banner" id="netBanner">
+  <span id="netBannerText">⚠ Data is OFF — turn on internet so your AI Agent workflow can run.</span>
+  <button class="mini-btn" id="netActionBtn" style="display:none;padding:4px 9px;font-size:0.74rem;">Run Queued</button>
+</div>
+<div class="va-pill-bar" id="vaBar">
+  <span id="vaBarText">🔊 Voice Assistant speaking...</span>
+  <button class="mini-btn" id="vaStopSpeakBtn" style="padding:3px 9px;font-size:0.72rem;">Stop</button>
+</div>
+<div class="studio-banner" id="studioBanner">
+  <div class="studio-info">
+    <button class="mini-btn" id="studioBackBtn" title="Back to Home">← Home</button>
+    <div class="studio-icon" id="studioIcon">🌐</div>
+    <div class="studio-text">
+      <b id="studioName">Website Studio</b>
+      <span id="studioDesc">Describe the website you want to build</span>
+    </div>
+  </div>
+  <div style="display:flex;gap:6px;">
+    <button class="mini-btn" id="studioManageBtn" style="display:none;">Manage</button>
+    <button class="mini-btn" id="studioClearBtn">Clear</button>
+  </div>
+</div>
+<div class="agents-page-strip" id="agentsPageStrip">
+  <div class="agent-strip-head">
+    <span>⚡ Automated Workflow Agents</span>
+    <div style="display:flex;gap:5px;align-items:center;"><button class="mini-btn accent" id="talkToAgentBtn" style="padding:4px 9px;font-size:0.72rem;" title="Speak a command directly to your AI Agent">🎙 Talk</button><button class="mini-btn ok" id="toggleResearchBtn" style="padding:4px 9px;font-size:0.72rem;" title="Use live web search grounding with Gemini">🔍 Research: ON</button><button class="mini-btn accent" id="stripNewAgentBtn" style="padding:4px 9px;font-size:0.72rem;">＋ New Agent</button></div>
+  </div>
+  <div class="agent-scroll" id="agentScrollList"></div>
+</div>
+
+<main id="chatStage">
+  <div class="welcome" id="welcomeScreen">
+    <svg class="starburst" viewBox="0 0 80 80" fill="none" aria-hidden="true" style="width:72px;height:72px;">
+      <defs>
+        <linearGradient id="cpGrad" x1="8" y1="8" x2="72" y2="72" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#22d3ee" />
+          <stop offset="100%" stop-color="#a78bfa" />
+        </linearGradient>
+      </defs>
+      <polygon points="40,5 70,22.5 70,57.5 40,75 10,57.5 10,22.5" fill="#131829" stroke="url(#cpGrad)" stroke-width="3.5" />
+      <path d="M26 30 L17 40 L26 50" stroke="#22d3ee" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M54 30 L63 40 L54 50" stroke="#a78bfa" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+      <polygon points="34,29 51,40 34,51" fill="url(#cpGrad)" />
+    </svg>
+    <span class="brand-eyebrow">CODING PRO</span>
+    <h1>Build anything. Launch everywhere.</h1>
+    <p>Your all-in-one open-source AI studio for code, websites, apps, books, and videos.</p>
+    <div class="quick-grid">
+      <button class="q-card" id="qcPlugins">
+        <span class="q-title">🧩 Plugins</span>
+        <span class="q-sub">Manage or install repos</span>
+      </button>
+      <button class="q-card" id="qcCode">
+        <span class="q-title">💻 Code</span>
+        <span class="q-sub">Write, debug & refactor</span>
+      </button>
+      <button class="q-card" id="qcWebsite">
+        <span class="q-title">🌐 Make Website</span>
+        <span class="q-sub">Responsive HTML/CSS/JS</span>
+      </button>
+      <button class="q-card" id="qcApp">
+        <span class="q-title">📱 Build App</span>
+        <span class="q-sub">Interactive mobile web app</span>
+      </button>
+      <button class="q-card" id="qcBook">
+        <span class="q-title">📖 Create Your Book</span>
+        <span class="q-sub">Outline & write chapters</span>
+      </button>
+      <button class="q-card" id="qcVideo">
+        <span class="q-title">🎬 2D Video</span>
+        <span class="q-sub">9:16 cartoon animation</span>
+      </button>
+      <button class="q-card" id="qcAgents" style="grid-column: span 2;">
+        <span class="q-title">🤖 AI Agents</span>
+        <span class="q-sub">Create & run automated multi-step AI workflows</span>
+      </button>
+    </div>
+    <button class="mini-btn ok" id="qcAddPage" style="margin-top:6px;padding:8px 16px;border-radius:999px;">＋ Add Page</button>
+  </div>
+  <div class="messages" id="messages"></div>
+</main>
+
+<!-- Hidden pickers for + menu -->
+<input type="file" id="photoPicker" accept="image/*" multiple style="display:none;" />
+<input type="file" id="filePicker" accept=".txt,.md,.json,.html,.css,.js,.py,.sql,.sh,.csv" multiple style="display:none;" />
+
+<div class="composer-wrap">
+  <div class="chip-row" id="activeChips"></div>
+  <div class="plus-menu" id="plusMenu">
+    <button id="menuPhotosBtn">📷 Upload Photos (for Video)</button>
+    <button id="menuFilesBtn">📄 Upload Files / Scripts</button>
+    <button id="menuSkillsBtn">⚡ Skills & GitHub Repo</button>
+    <button id="menuPluginsBtn">🧩 Plugins</button>
+    <button id="menuGalleryBtn">🖼 Open Gallery</button>
+  </div>
+  <div class="composer">
+    <textarea id="promptInput" rows="1" placeholder="How can I help you today?"></textarea>
+    <div class="composer-bar">
+      <button class="plus-btn" id="plusBtn" title="Upload photo, file, or skill">+</button>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button class="mini-btn" id="quickVideoBtn">2D Video</button>
+        <button class="live-voice-btn" id="liveVoiceBtn" title="Open Google-style Live Voice Assistant"><span class="g-mini-dots"><i></i><i></i><i></i><i></i></span>Live</button>
+        <button class="mic-btn" id="micBtn" title="Voice input">🎙</button>
+        <button class="send-btn" id="sendBtn" title="Send">↑</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Chats Drawer -->
+<div class="modal-bg" id="recentModal">
+  <div class="sheet">
+    <div class="sheet-head">
+      <span>Recent Chats</span>
+      <div style="display:flex;gap:6px;">
+        <button class="mini-btn accent" id="recentNewBtn">+ New</button>
+        <button class="mini-btn" id="closeRecentBtn">Close</button>
+      </div>
+    </div>
+    <div id="recentList" style="display:flex;flex-direction:column;gap:8px;"></div>
+  </div>
+</div>
+
+<!-- Gallery Drawer -->
+<div class="modal-bg" id="galleryModal">
+  <div class="sheet">
+    <div class="sheet-head">
+      <span>Gallery (Videos & Photos)</span>
+      <button class="mini-btn" id="closeGalleryBtn">Close</button>
+    </div>
+    <div id="galleryGrid" class="gallery-grid"></div>
+  </div>
+</div>
+
+<!-- Skills Sheet -->
+<div class="modal-bg" id="skillsModal">
+  <div class="sheet">
+    <div class="sheet-head">
+      <span>Skills & GitHub Repo</span>
+      <button class="mini-btn" id="closeSkillsBtn">Close</button>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <input type="text" id="ghUrlInput" placeholder="https://github.com/user/repo or raw SKILL.md" />
+      <button class="mini-btn accent" id="ghImportBtn">Import</button>
+    </div>
+    <input type="file" id="skillUploadInput" accept=".md,.txt,.json" />
+    <div id="skillMsg" style="font-size:0.78rem;color:var(--muted);"></div>
+    <details style="background:#1f1f1d;border:1px solid var(--border);border-radius:10px;padding:8px 10px;">
+      <summary style="cursor:pointer;font-size:0.84rem;font-weight:600;">+ Create Custom Skill</summary>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+        <input type="text" id="customName" placeholder="Skill name" />
+        <textarea id="customBody" placeholder="Paste skill instructions..."></textarea>
+        <button class="mini-btn accent" id="saveCustomBtn">Save & Activate</button>
+      </div>
+    </details>
+    <div id="skillsContainer" style="display:flex;flex-direction:column;gap:8px;"></div>
+  </div>
+</div>
+
+<!-- Settings Sheet -->
+<div class="modal-bg" id="settingsModal">
+  <div class="sheet">
+    <div class="sheet-head">
+      <span>AI Model Settings</span>
+      <button class="mini-btn" id="closeSettingsBtn">Done</button>
+    </div>
+    <label style="font-size:0.78rem;color:var(--muted);">Theme</label>
+    <div class="theme-pills">
+      <button class="theme-pill" data-set-theme="aurora">🌌 Aurora</button>
+      <button class="theme-pill" data-set-theme="ember">🔥 Ember</button>
+      <button class="theme-pill" data-set-theme="emerald">💎 Emerald</button>
+    </div>
+    <label style="font-size:0.78rem;color:var(--muted);">Provider (Streaming fast replies enabled)</label>
+    <select id="providerSelect">
+      <option value="gemini">Google Gemini API (Fast Streaming · Free Key)</option>
+      <option value="claude">Anthropic Claude API (Fast Streaming · Own Key)</option>
+      <option value="pollinations">Free Online AI (No Key · Pollinations)</option>
+      <option value="openai">OpenRouter / OpenAI-Compatible</option>
+    </select>
+    <label style="font-size:0.78rem;color:var(--muted);" id="keyLabel">API Key (saved only on your phone)</label>
+    <input type="password" id="apiKeyInput" placeholder="Paste your API key" />
+    <label style="font-size:0.78rem;color:var(--muted);">Model Library (Free, Qwen, Opus & More)</label>
+    <select id="modelLibrarySelect">
+      <option value="">-- Choose a model preset --</option>
+      <option value="pollinations|openai">Free Keyless · General AI (Pollinations)</option>
+      <option value="pollinations|qwen-coder">Free Keyless · Qwen Coder (Pollinations)</option>
+      <option value="pollinations|deepseek">Free Keyless · DeepSeek Reasoning (Pollinations)</option>
+      <option value="gemini|gemini-3.8-flash">Gemini 3.8 Flash (Fast · Free AI Studio Key)</option>
+      <option value="gemini|gemini-2.5-pro">Gemini 2.5 Pro (Smart · Free AI Studio Key)</option>
+      <option value="gemini|gemini-3.0-pro">Gemini 3.0 Pro (Best Work · AI Studio Key)</option>
+      <option value="claude|claude-opus-4-20250514">Claude Opus 4 (Latest · Own Anthropic Key)</option>
+      <option value="claude|claude-sonnet-4-20250514">Claude Sonnet 4 (Smart · Own Anthropic Key)</option>
+      <option value="claude|claude-3-5-haiku-20241022">Claude Haiku (Fast · Own Anthropic Key)</option>
+      <option value="openai|qwen/qwen-2.5-coder-32b-instruct:free">Qwen 2.5 Coder 32B (Free OpenRouter Key)</option>
+      <option value="openai|qwen/qwen3-235b-a22b:free">Qwen 3 Latest (Free OpenRouter Key)</option>
+      <option value="openai|deepseek/deepseek-r1:free">DeepSeek R1 (Free OpenRouter Key)</option>
+      <option value="openai|meta-llama/llama-3.3-70b-instruct:free">Llama 3.3 70B (Free OpenRouter Key)</option>
+      <option value="openai|google/gemma-3-27b-it:free">Gemma 3 27B (Free OpenRouter Key)</option>
+      <option value="openai|anthropic/claude-opus-4">Claude Opus 4 (via OpenRouter Key)</option>
+    </select>
+    <label style="font-size:0.78rem;color:var(--muted);">Model</label>
+    <input type="text" id="modelInput" value="gemini-3.8-flash" />
+    <label style="font-size:0.78rem;color:var(--muted);">Quick Model Tier</label>
+    <div class="theme-pills">
+      <button class="theme-pill" id="presetFastBtn">⚡ Fast</button>
+      <button class="theme-pill" id="presetSmartBtn">🧠 Smart</button>
+      <button class="theme-pill" id="presetBestBtn">🏆 Best Work</button>
+    </div>
+    <label style="font-size:0.78rem;color:var(--muted);">Programming Language / Stack</label>
+    <select id="langSelect">
+      <option value="Auto">Auto (Best for the task)</option>
+      <option value="HTML + CSS + JavaScript">HTML / CSS / JavaScript (Single File)</option>
+      <option value="React + Tailwind CSS">React + Tailwind CSS</option>
+      <option value="TypeScript">TypeScript</option>
+      <option value="Three.js / WebGL 3D">Three.js / WebGL (3D Scenes)</option>
+      <option value="Python">Python</option>
+      <option value="Next.js">Next.js</option>
+      <option value="Flutter / Dart">Flutter / Dart (Mobile App)</option>
+      <option value="SQL / Node.js Backend">SQL / Node.js Backend</option>
+    </select>
+    <label style="font-size:0.78rem;color:var(--muted);">Pro Motion Style (Apps, Websites & Landing Pages)</label>
+    <select id="motionSelect">
+      <option value="Auto">Auto (Clean Modern Motion)</option>
+      <option value="Smooth Scroll Parallax & Reveal">Smooth Scroll Parallax & Reveal</option>
+      <option value="3D Card Tilt & Perspective Depth">3D Card Tilt & Perspective Depth</option>
+      <option value="Kinetic Typography & Hero Stagger">Kinetic Typography & Hero Stagger</option>
+      <option value="Glassmorphism & Aurora Glow">Glassmorphism & Aurora Glow</option>
+      <option value="Spring Physics & Micro-Interactions">Spring Physics & Micro-Interactions</option>
+      <option value="Minimal Apple-Style Fade & Scale">Minimal Apple-Style Fade & Scale</option>
+      <option value="2D Cartoon Squash & Stretch Bounce">2D Cartoon Squash & Stretch Bounce</option>
+    </select>
+    <label style="font-size:0.78rem;color:var(--muted);display:none;" id="urlLabel">Endpoint URL</label>
+    <input type="text" id="endpointInput" style="display:none;" value="https://openrouter.ai/api/v1/chat/completions" />
+  </div>
+</div>
+
+
+<!-- Google-Style Live Voice Assistant Overlay -->
+<div class="gva-overlay state-idle" id="gvaOverlay" role="dialog" aria-label="Live Voice Assistant">
+  <div class="gva-top">
+    <div class="gva-mode-pill" id="gvaModePill">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:#60a5fa;flex-shrink:0;"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+      <span id="gvaModeText">Coding Pro · Live</span>
+    </div>
+    <div class="gva-top-actions">
+      <select class="gva-lang-select" id="gvaLangSelect" title="Voice language">
+        <option value="en-US">English (US)</option>
+        <option value="en-IN">English (India)</option>
+        <option value="hi-IN">हिन्दी (Hindi)</option>
+        <option value="te-IN">తెలుగు (Telugu)</option>
+        <option value="ta-IN">தமிழ் (Tamil)</option>
+        <option value="es-ES">Español</option>
+        <option value="fr-FR">Français</option>
+      </select>
+      <button class="gva-pill-btn active" id="gvaLoopBtn" title="Auto-listen again after speaking">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:3px;"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg><span id="gvaLoopText">Auto</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="gva-center">
+    <div class="gva-orb-stage" id="gvaOrbStage" title="Tap to talk or interrupt">
+      <div class="gva-ring"></div>
+      <div class="gva-ring r2"></div>
+      <div class="gva-ring r3"></div>
+      <div class="gva-orb" id="gvaOrb"></div>
+      <div class="gva-bars" id="gvaBars">
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <div class="gva-center-svg" id="gvaCenterSvg" aria-hidden="true"></div>
+    </div>
+    <div class="gva-state-label" id="gvaStateLabel">Tap the orb to start talking</div>
+    <div class="gva-caption-box" id="gvaCaptionBox">
+      <div class="gva-user-text" id="gvaUserText">Hi! Say a command or ask anything.</div>
+      <div class="gva-ai-text" id="gvaAiText"></div>
+    </div>
+    <div class="gva-mic-note" id="gvaMicNote"></div>
+    <form class="gva-quick-bar" id="gvaQuickForm">
+      <input type="text" id="gvaQuickInput" placeholder="Ask or command here (voice replies instantly)…" autocomplete="off">
+      <button type="submit" class="gva-quick-send" aria-label="Send">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+      </button>
+    </form>
+    <div class="gva-chips" id="gvaChips">
+      <button class="gva-chip" data-cmd="Research viral trending YouTube Shorts ideas today">YouTube Agent</button>
+      <button class="gva-chip" data-cmd="Create an Instagram Reel hook and script about AI tools">Instagram Reel</button>
+      <button class="gva-chip" data-cmd="Write a Facebook viral post plan for tech beginners">Facebook Post</button>
+      <button class="gva-chip" data-cmd="Build a modern landing page for a portfolio">Build Website</button>
+    </div>
+  </div>
+
+  <div class="gva-bottom">
+    <button class="gva-ctrl" id="gvaMuteBtn" title="Pause / Mute" aria-label="Pause">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1.5"/><rect x="14" y="4" width="4" height="16" rx="1.5"/></svg>
+    </button>
+    <button class="gva-ctrl primary" id="gvaTalkBtn" title="Speak now" aria-label="Speak">
+      <span id="gvaTalkSvg"></span>
+    </button>
+    <button class="gva-ctrl end" id="gvaCloseBtn" title="End live voice" aria-label="Close">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+</div>
+<div class="gva-edge-bar"></div>
+
+<script>
+const SKILLS_KEY = "coding_pro_skills_v1";
+const CFG_KEY = "coding_pro_chat_cfg_v1";
+const CHATS_KEY = "coding_pro_recent_chats_v1";
+const GAL_KEY = "coding_pro_gallery_v1";
+
+const DEFAULT_SKILLS = [
+  {
+    id: "s-cartoon",
+    name: "2d-animation-director",
+    desc: "Creates self-contained 9:16 HTML5 Canvas animated videos with SFX and captions.",
+    active: true,
+    body: "You are a 2D animation director. Return ONE complete, self-contained HTML5/CSS/Canvas animation inside a ```html code block with 9:16 vertical aspect ratio, expressive outlined 2D cartoon characters, layered moving backgrounds, smooth easing, kinetic subtitles, Play/Pause controls, and Web Audio sound effects."
+  },
+  {
+    id: "s-video-pro",
+    name: "video-studio-pro",
+    desc: "Locked character sheets, VFX/SFX cues, editing timelines, and 2D/3D/cinematic scenes.",
+    active: false,
+    body: "Plan videos with a locked visual style (2D, 3D, or Cinematic), consistent character appearance across every shot, a concise editing timeline table, VFX cues, and SFX/music sync."
+  }
+];
+
+function safeGet(k, fallback) {
+  try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fallback; } catch (e) { return fallback; }
+}
+function safeSet(k, v) {
+  try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+}
+
+let skills = safeGet(SKILLS_KEY, DEFAULT_SKILLS.map(s => Object.assign({}, s)));
+if (!Array.isArray(skills) || !skills.length) skills = DEFAULT_SKILLS.map(s => Object.assign({}, s));
+
+let cfg = Object.assign({ provider: "gemini", apiKey: "", model: "gemini-3.8-flash", endpoint: "https://openrouter.ai/api/v1/chat/completions" }, safeGet(CFG_KEY, {}));
+if (!cfg.apiKey) {
+  try { const ok = localStorage.getItem("coding_pro_api_key"); if (ok) cfg.apiKey = ok; } catch (e) {}
+}
+
+let chats = safeGet(CHATS_KEY, []);
+let gallery = safeGet(GAL_KEY, []);
+let currentChatId = null;
+let pendingPhotos = []; // { name, mime, dataUrl, base64 }
+let pendingFiles = [];  // { name, text }
+
+function saveCfg() {
+  safeSet(CFG_KEY, cfg);
+  if (cfg.apiKey) { try { localStorage.setItem("coding_pro_api_key", cfg.apiKey); } catch (e) {} }
+  updateModelLabel();
+}
+
+function updateModelLabel() {
+  const names = { gemini: "Gemini", claude: "Claude", pollinations: "Free AI", openai: "OpenRouter" };
+  document.getElementById("activeModelLabel").textContent = (names[cfg.provider] || "AI") + " · " + (cfg.provider === "pollinations" ? "Ready" : (cfg.apiKey ? "Fast" : "Add Key"));
+}
+
+const providerSelect = document.getElementById("providerSelect");
+const apiKeyInput = document.getElementById("apiKeyInput");
+const modelInput = document.getElementById("modelInput");
+const endpointInput = document.getElementById("endpointInput");
+const urlLabel = document.getElementById("urlLabel");
+const keyLabel = document.getElementById("keyLabel");
+
+function syncSettingsUi() {
+  providerSelect.value = cfg.provider;
+  apiKeyInput.value = cfg.apiKey;
+  modelInput.value = cfg.model;
+  endpointInput.value = cfg.endpoint;
+  const needKey = cfg.provider !== "pollinations";
+  apiKeyInput.style.display = needKey ? "block" : "none";
+  keyLabel.style.display = needKey ? "block" : "none";
+  const needUrl = cfg.provider === "openai";
+  endpointInput.style.display = needUrl ? "block" : "none";
+  urlLabel.style.display = needUrl ? "block" : "none";
+  updateModelLabel();
+}
+providerSelect.onchange = () => {
+  cfg.provider = providerSelect.value;
+  if (cfg.provider === "gemini") cfg.model = "gemini-3.8-flash";
+  else if (cfg.provider === "claude") cfg.model = "claude-sonnet-4-20250514";
+  else if (cfg.provider === "openai") cfg.model = "openai/gpt-4o-mini";
+  else cfg.model = "free";
+  saveCfg(); syncSettingsUi();
+};
+apiKeyInput.oninput = () => { cfg.apiKey = apiKeyInput.value.trim(); saveCfg(); };
+modelInput.oninput = () => { cfg.model = modelInput.value.trim(); saveCfg(); };
+endpointInput.oninput = () => { cfg.endpoint = endpointInput.value.trim(); saveCfg(); };
+
+// Chips (active skills + attached photos/files)
+function renderChips() {
+  const row = document.getElementById("activeChips");
+  row.innerHTML = "";
+  skills.filter(s => s.active).forEach(s => {
+    const c = document.createElement("button");
+    c.className = "chip";
+    c.textContent = "⚡ " + s.name + " ×";
+    c.onclick = () => { s.active = false; safeSet(SKILLS_KEY, skills); renderSkills(); renderChips(); };
+    row.appendChild(c);
+  });
+  pendingPhotos.forEach((p, i) => {
+    const c = document.createElement("button");
+    c.className = "chip att";
+    c.textContent = "📷 " + p.name + " ×";
+    c.onclick = () => { pendingPhotos.splice(i, 1); renderChips(); };
+    row.appendChild(c);
+  });
+  pendingFiles.forEach((f, i) => {
+    const c = document.createElement("button");
+    c.className = "chip att";
+    c.textContent = "📄 " + f.name + " ×";
+    c.onclick = () => { pendingFiles.splice(i, 1); renderChips(); };
+    row.appendChild(c);
+  });
+}
+
+// Photo & File upload handlers
+document.getElementById("photoPicker").onchange = async (e) => {
+  const files = Array.from(e.target.files || []);
+  for (const file of files.slice(0, 4)) {
+    const dataUrl = await new Promise(res => {
+      const r = new FileReader();
+      r.onload = () => res(r.result);
+      r.readAsDataURL(file);
+    });
+    const base64 = String(dataUrl).split(",")[1] || "";
+    const item = { name: file.name, mime: file.type || "image/jpeg", dataUrl, base64 };
+    pendingPhotos.push(item);
+    gallery.unshift({ id: "g" + Date.now() + Math.random().toString(36).slice(2, 5), type: "photo", name: file.name, dataUrl, ts: Date.now() });
+    if (gallery.length > 24) gallery.length = 24;
+    safeSet(GAL_KEY, gallery);
+  }
+  e.target.value = "";
+  renderChips();
+  renderGallery();
+};
+
+document.getElementById("filePicker").onchange = async (e) => {
+  const files = Array.from(e.target.files || []);
+  for (const file of files.slice(0, 4)) {
+    const text = await file.text();
+    pendingFiles.push({ name: file.name, text: text.slice(0, 20000) });
+  }
+  e.target.value = "";
+  renderChips();
+};
+
+// Skills
+function renderSkills() {
+  const box = document.getElementById("skillsContainer");
+  box.innerHTML = "";
+  skills.forEach(s => {
+    const card = document.createElement("div");
+    card.className = "list-row" + (s.active ? " active" : "");
+    const top = document.createElement("div");
+    top.style.display = "flex"; top.style.justifyContent = "space-between"; top.style.alignItems = "center";
+    const nm = document.createElement("b"); nm.textContent = s.name + (s.active ? " ✓" : "");
+    const bw = document.createElement("div"); bw.style.display = "flex"; bw.style.gap = "6px";
+    const tog = document.createElement("button"); tog.className = "mini-btn" + (s.active ? " accent" : "");
+    tog.textContent = s.active ? "Active" : "Use";
+    tog.onclick = () => { s.active = !s.active; safeSet(SKILLS_KEY, skills); renderSkills(); renderChips(); };
+    const del = document.createElement("button"); del.className = "mini-btn"; del.textContent = "Del";
+    del.onclick = () => { skills = skills.filter(x => x.id !== s.id); safeSet(SKILLS_KEY, skills); renderSkills(); renderChips(); };
+    bw.appendChild(tog); bw.appendChild(del); top.appendChild(nm); top.appendChild(bw);
+    const d = document.createElement("div"); d.style.fontSize = "0.76rem"; d.style.color = "var(--muted)"; d.textContent = s.desc || "Custom skill";
+    card.appendChild(top); card.appendChild(d); box.appendChild(card);
+  });
+}
+
+function parseFrontmatter(md, fallback) {
+  let name = fallback || "custom-skill", desc = "Imported skill", body = md.trim();
+  if (body.startsWith("---")) {
+    const end = body.indexOf("---", 3);
+    if (end !== -1) {
+      const fm = body.slice(3, end);
+      const nm = fm.match(/^name:\s*(.+)$/m);
+      const dm = fm.match(/^description:\s*(.+)$/m);
+      if (nm) name = nm[1].trim().replace(/^["']|["']$/g, "");
+      if (dm) desc = dm[1].trim().replace(/^["']|["']$/g, "");
+      body = body.slice(end + 3).trim();
+    }
+  }
+  return { name, desc, body };
+}
+
+function ghRawUrls(url) {
+  const clean = url.trim().replace(/\/$/, "");
+  if (clean.includes("raw.githubusercontent.com")) return [clean];
+  const blob = clean.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/([^/]+)\/(.+)$/);
+  if (blob) return [`https://raw.githubusercontent.com/${blob[1]}/${blob[2]}/${blob[3]}/${blob[4]}`];
+  const repo = clean.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)/);
+  if (repo) {
+    const o = repo[1], r = repo[2].replace(/\.git$/, "");
+    return [
+      `https://raw.githubusercontent.com/${o}/${r}/main/SKILL.md`,
+      `https://raw.githubusercontent.com/${o}/${r}/master/SKILL.md`,
+      `https://raw.githubusercontent.com/${o}/${r}/main/README.md`
+    ];
+  }
+  return [clean];
+}
+
+document.getElementById("ghImportBtn").onclick = async () => {
+  const url = document.getElementById("ghUrlInput").value.trim();
+  const msg = document.getElementById("skillMsg");
+  if (!url) { msg.textContent = "Paste a GitHub link first."; return; }
+  msg.textContent = "Importing...";
+  for (const cand of ghRawUrls(url)) {
+    try {
+      const res = await fetch(cand);
+      if (!res.ok) continue;
+      const text = await res.text();
+      if (!text.trim()) continue;
+      const p = parseFrontmatter(text, "github-skill");
+      skills.unshift({ id: "s" + Date.now(), name: p.name, desc: p.desc, active: true, body: p.body });
+      safeSet(SKILLS_KEY, skills); renderSkills(); renderChips();
+      msg.textContent = "Imported '" + p.name + "'."; document.getElementById("ghUrlInput").value = ""; return;
+    } catch (e) {}
+  }
+  msg.textContent = "Could not fetch URL. Upload SKILL.md below instead.";
+};
+
+document.getElementById("skillUploadInput").onchange = async (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  const text = await file.text();
+  const p = parseFrontmatter(text, file.name.replace(/\.(md|txt|json)$/i, ""));
+  skills.unshift({ id: "s" + Date.now(), name: p.name, desc: p.desc, active: true, body: p.body });
+  safeSet(SKILLS_KEY, skills); renderSkills(); renderChips();
+  document.getElementById("skillMsg").textContent = "Uploaded '" + p.name + "'."; e.target.value = "";
+};
+
+document.getElementById("saveCustomBtn").onclick = () => {
+  const name = document.getElementById("customName").value.trim();
+  const body = document.getElementById("customBody").value.trim();
+  if (!name || !body) { document.getElementById("skillMsg").textContent = "Enter name & instructions."; return; }
+  skills.unshift({ id: "s" + Date.now(), name, desc: "Custom skill", active: true, body });
+  safeSet(SKILLS_KEY, skills); renderSkills(); renderChips();
+  document.getElementById("customName").value = ""; document.getElementById("customBody").value = "";
+  document.getElementById("skillMsg").textContent = "Saved '" + name + "'.";
+};
+
+// Recent Chats
+function getCurrentChat() {
+  let c = chats.find(x => x.id === currentChatId);
+  if (!c) {
+    c = { id: "c" + Date.now(), title: "New Chat", messages: [], ts: Date.now() };
+    chats.unshift(c);
+    currentChatId = c.id;
+  }
+  return c;
+}
+
+function renderRecent() {
+  const list = document.getElementById("recentList");
+  list.innerHTML = "";
+  if (!chats.length) {
+    list.innerHTML = '<div style="font-size:0.84rem;color:var(--muted);">No saved chats yet.</div>';
+    return;
+  }
+  chats.forEach(c => {
+    const row = document.createElement("div");
+    row.className = "list-row" + (c.id === currentChatId ? " active" : "");
+    row.style.cursor = "pointer";
+    const top = document.createElement("div");
+    top.style.display = "flex"; top.style.justifyContent = "space-between"; top.style.alignItems = "center";
+    const t = document.createElement("b");
+    t.textContent = (c.title || "Chat").slice(0, 40);
+    t.style.fontSize = "0.86rem";
+    const del = document.createElement("button"); del.className = "mini-btn"; del.textContent = "Del";
+    del.onclick = (e) => {
+      e.stopPropagation();
+      chats = chats.filter(x => x.id !== c.id);
+      safeSet(CHATS_KEY, chats);
+      if (currentChatId === c.id) startNewChat();
+      renderRecent();
+    };
+    top.appendChild(t); top.appendChild(del);
+    const meta = document.createElement("div");
+    meta.style.fontSize = "0.73rem"; meta.style.color = "var(--muted)";
+    meta.textContent = c.messages.length + " messages";
+    row.appendChild(top); row.appendChild(meta);
+    row.onclick = () => { loadChat(c.id); closeAllModals(); };
+    list.appendChild(row);
+  });
+}
+
+function startNewChat() {
+  currentChatId = null;
+  document.getElementById("messages").innerHTML = "";
+  document.getElementById("welcomeScreen").style.display = "flex";
+  document.getElementById("promptInput").value = "";
+  pendingPhotos = []; pendingFiles = []; renderChips();
+}
+
+function loadChat(id) {
+  const c = chats.find(x => x.id === id);
+  if (!c) return;
+  currentChatId = id;
+  document.getElementById("messages").innerHTML = "";
+  document.getElementById("welcomeScreen").style.display = c.messages.length ? "none" : "flex";
+  c.messages.forEach(m => renderMessageBubble(m.role, m.text, m.photos || []));
+}
+
+// Gallery
+function renderGallery() {
+  const grid = document.getElementById("galleryGrid");
+  grid.innerHTML = "";
+  if (!gallery.length) {
+    grid.innerHTML = '<div style="grid-column:1/-1;font-size:0.84rem;color:var(--muted);">Uploaded photos and generated videos appear here automatically.</div>';
+    return;
+  }
+  gallery.forEach(item => {
+    const card = document.createElement("div");
+    card.className = "gal-card";
+    if (item.type === "photo") {
+      const img = document.createElement("img"); img.src = item.dataUrl; card.appendChild(img);
+    } else {
+      const th = document.createElement("div"); th.className = "gal-thumb-vid"; th.textContent = "▶ HTML Video"; card.appendChild(th);
+    }
+    const meta = document.createElement("div"); meta.className = "gal-meta";
+    const nm = document.createElement("div"); nm.textContent = (item.name || "Item").slice(0, 22);
+    const bar = document.createElement("div"); bar.style.display = "flex"; bar.style.gap = "5px";
+    if (item.type === "photo") {
+      const useBtn = document.createElement("button"); useBtn.className = "mini-btn ok"; useBtn.textContent = "Attach";
+      useBtn.onclick = () => {
+        pendingPhotos.push({ name: item.name, mime: "image/jpeg", dataUrl: item.dataUrl, base64: String(item.dataUrl).split(",")[1] || "" });
+        renderChips(); closeAllModals();
+      };
+      bar.appendChild(useBtn);
+    } else {
+      const openBtn = document.createElement("button"); openBtn.className = "mini-btn accent"; openBtn.textContent = "Open";
+      openBtn.onclick = () => {
+        closeAllModals();
+        document.getElementById("welcomeScreen").style.display = "none";
+        const el = renderMessageBubble("ai", "Saved from Gallery: " + item.name, []);
+        appendVideoCard(el, item.html);
+      };
+      const dlBtn = document.createElement("button"); dlBtn.className = "mini-btn"; dlBtn.textContent = "Save";
+      dlBtn.onclick = () => downloadHtml(item.html, item.name || "coding-pro-video.html");
+      bar.appendChild(openBtn); bar.appendChild(dlBtn);
+    }
+    const rm = document.createElement("button"); rm.className = "mini-btn"; rm.textContent = "×";
+    rm.onclick = () => { gallery = gallery.filter(g => g.id !== item.id); safeSet(GAL_KEY, gallery); renderGallery(); };
+    bar.appendChild(rm);
+    meta.appendChild(nm); meta.appendChild(bar); card.appendChild(meta); grid.appendChild(card);
+  });
+}
+
+function downloadHtml(code, filename) {
+  const blob = new Blob([code], { type: "text/html;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function extractHtmlBlock(text) {
+  const fenced = text.match(/```(?:html)?\s*([\s\S]*?(?:<!doctype|<html)[\s\S]*?<\/html>)[\s\S]*?```/i);
+  if (fenced && fenced[1]) return fenced[1].trim();
+  const raw = text.match(/((?:<!doctype\s+html|<html)[\s\S]*?<\/html>)/i);
+  if (raw && raw[1]) return raw[1].trim();
+  return "";
+}
+
+function appendVideoCard(containerEl, htmlCode) {
+  const card = document.createElement("div"); card.className = "video-card";
+  const iframe = document.createElement("iframe"); iframe.setAttribute("sandbox", "allow-scripts"); iframe.srcdoc = htmlCode;
+  const bar = document.createElement("div"); bar.className = "video-card-bar";
+  const dl = document.createElement("button"); dl.className = "mini-btn accent"; dl.textContent = "Download Video HTML";
+  dl.onclick = () => downloadHtml(htmlCode, "coding-pro-video.html");
+  const cp = document.createElement("button"); cp.className = "mini-btn"; cp.textContent = "Copy HTML";
+  cp.onclick = async () => { await safeCopyText(htmlCode); cp.textContent = "Copied!"; setTimeout(() => cp.textContent = "Copy HTML", 1200); };
+  bar.appendChild(dl); bar.appendChild(cp); card.appendChild(iframe); card.appendChild(bar); containerEl.appendChild(card);
+}
+
+function renderMessageBubble(role, text, photos) {
+  document.getElementById("welcomeScreen").style.display = "none";
+  const box = document.getElementById("messages");
+  const el = document.createElement("div");
+  el.className = "msg " + role;
+  if (photos && photos.length) {
+    const imgWrap = document.createElement("div"); imgWrap.className = "msg-imgs";
+    photos.forEach(p => { const im = document.createElement("img"); im.src = p.dataUrl || p; imgWrap.appendChild(im); });
+    el.appendChild(imgWrap);
+  }
+  const textNode = document.createElement("div");
+  textNode.textContent = text;
+  el.appendChild(textNode);
+  el._textNode = textNode;
+  if (role === "ai") {
+    const htmlCode = extractHtmlBlock(text);
+    if (htmlCode) appendVideoCard(el, htmlCode);
+  }
+  box.appendChild(el);
+  const stage = document.getElementById("chatStage");
+  stage.scrollTop = stage.scrollHeight;
+  return el;
+}
+
+// Modals & + menu wiring
+const recentModal = document.getElementById("recentModal");
+const galleryModal = document.getElementById("galleryModal");
+const skillsModal = document.getElementById("skillsModal");
+const settingsModal = document.getElementById("settingsModal");
+const plusMenu = document.getElementById("plusMenu");
+
+function closeAllModals() {
+  [recentModal, galleryModal, skillsModal, settingsModal].forEach(m => m.classList.remove("open"));
+  plusMenu.classList.remove("open");
+}
+
+document.getElementById("openRecentBtn").onclick = () => { renderRecent(); recentModal.classList.add("open"); };
+document.getElementById("closeRecentBtn").onclick = () => recentModal.classList.remove("open");
+document.getElementById("recentNewBtn").onclick = () => { startNewChat(); closeAllModals(); };
+document.getElementById("openGalleryBtn").onclick = () => { renderGallery(); galleryModal.classList.add("open"); };
+document.getElementById("closeGalleryBtn").onclick = () => galleryModal.classList.remove("open");
+document.getElementById("closeSkillsBtn").onclick = () => skillsModal.classList.remove("open");
+document.getElementById("openSettingsBtn").onclick = () => settingsModal.classList.add("open");
+document.getElementById("closeSettingsBtn").onclick = () => settingsModal.classList.remove("open");
+document.getElementById("newChatBtn").onclick = startNewChat;
+
+[recentModal, galleryModal, skillsModal, settingsModal].forEach(m => {
+  m.onclick = (e) => { if (e.target === m) m.classList.remove("open"); };
+});
+
+document.getElementById("plusBtn").onclick = (e) => {
+  e.stopPropagation();
+  plusMenu.classList.toggle("open");
+};
+document.addEventListener("click", () => plusMenu.classList.remove("open"));
+document.getElementById("menuPhotosBtn").onclick = () => { plusMenu.classList.remove("open"); document.getElementById("photoPicker").click(); };
+document.getElementById("menuFilesBtn").onclick = () => { plusMenu.classList.remove("open"); document.getElementById("filePicker").click(); };
+document.getElementById("menuSkillsBtn").onclick = () => { plusMenu.classList.remove("open"); skillsModal.classList.add("open"); };
+document.getElementById("menuGalleryBtn").onclick = () => { plusMenu.classList.remove("open"); renderGallery(); galleryModal.classList.add("open"); };
+
+document.getElementById("quickVideoBtn").onclick = () => {
+  const inp = document.getElementById("promptInput");
+  if (!inp.value.trim()) inp.value = "Create a 25-second vertical 9:16 2D animated cartoon video with smooth motion, captions, and sound effects about: ";
+  inp.focus();
+};
+
+const promptInput = document.getElementById("promptInput");
+const sendBtn = document.getElementById("sendBtn");
+promptInput.addEventListener("input", () => {
+  promptInput.style.height = "auto";
+  promptInput.style.height = Math.min(140, promptInput.scrollHeight) + "px";
+});
+
+
+function safeCopyText(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+  }
+  return Promise.resolve(fallbackCopy(text));
+}
+function fallbackCopy(text) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.left = "-9999px";
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  try { document.execCommand("copy"); } catch (e) {}
+  document.body.removeChild(ta);
+}
+
+async function streamGemini(fullPrompt, photos, onChunk) {
+  const parts = [{ text: fullPrompt }];
+  photos.forEach(p => parts.push({ inline_data: { mime_type: p.mime, data: p.base64 } }));
+  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(cfg.model || "gemini-3.8-flash") + ":streamGenerateContent?alt=sse&key=" + encodeURIComponent(cfg.apiKey);
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(window.__cpWebResearch ? { contents: [{ parts }], tools: [{ google_search: {} }] } : { contents: [{ parts }] })
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    let msg = "HTTP " + res.status;
+    try { msg = JSON.parse(errText).error.message || msg; } catch (e) {}
+    throw new Error(msg);
+  }
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = "", total = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    const lines = buf.split("\n");
+    buf = lines.pop() || "";
+    for (const line of lines) {
+      if (!line.startsWith("data:")) continue;
+      const payload = line.slice(5).trim();
+      if (!payload || payload === "[DONE]") continue;
+      try {
+        const j = JSON.parse(payload);
+        const chunk = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts[0] && j.candidates[0].content.parts[0].text;
+        if (chunk) { total += chunk; onChunk(total); }
+      } catch (e) {}
+    }
+  }
+  return total;
+}
+
+async function streamClaude(fullPrompt, photos, onChunk) {
+  const content = [];
+  photos.forEach(p => content.push({ type: "image", source: { type: "base64", media_type: p.mime, data: p.base64 } }));
+  content.push({ type: "text", text: fullPrompt });
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": cfg.apiKey,
+      "anthropic-version": "2023-06-01",
+      "anthropic-dangerous-direct-browser-access": "true"
+    },
+    body: JSON.stringify({
+      model: cfg.model || "claude-sonnet-4-20250514",
+      max_tokens: 4096,
+      stream: true,
+      system: "You are Coding Pro, a senior engineer and 2D animation director. Reply concisely and return clean self-contained HTML5/Canvas videos inside a ```html code block when requested.",
+      messages: [{ role: "user", content }]
+    })
+  });
+  if (!res.ok) {
+    const t = await res.text();
+    let msg = "HTTP " + res.status;
+    try { msg = JSON.parse(t).error.message || msg; } catch (e) {}
+    throw new Error(msg);
+  }
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = "", total = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    const lines = buf.split("\n");
+    buf = lines.pop() || "";
+    for (const line of lines) {
+      if (!line.startsWith("data:")) continue;
+      const payload = line.slice(5).trim();
+      if (!payload) continue;
+      try {
+        const j = JSON.parse(payload);
+        if (j.type === "content_block_delta" && j.delta && j.delta.text) {
+          total += j.delta.text;
+          onChunk(total);
+        }
+      } catch (e) {}
+    }
+  }
+  return total;
+}
+
+async function sendPrompt() {
+  const userText = promptInput.value.trim();
+  if (!userText && !pendingPhotos.length && !pendingFiles.length) return;
+  if (!navigator.onLine && cfg.provider !== "ollama") {
+    queuedOfflinePrompt = userText;
+    updateNetworkBanner();
+    renderMessageBubble("user", userText, []);
+    const offMsg = "Your data is off, so this task is queued. Turn on mobile data or Wi-Fi and tap Run Queued.";
+    renderMessageBubble("ai", "⚠ " + offMsg, []);
+    promptInput.value = ""; promptInput.style.height = "auto";
+    if (typeof gvaOpen !== "undefined" && gvaOpen) {
+      if (gvaAiText) gvaAiText.textContent = offMsg;
+      setGvaState("idle", "No internet — turn on data");
+      speakText(offMsg);
+    }
+    return;
+  }
+
+  // Smart in-chat GitHub installer: paste a GitHub link + "install this" / "add plugin"
+  const ghLinkMatch = userText.match(/https?:\/\/(?:raw\.githubusercontent\.com|github\.com)\/[^\s]+/i);
+  if (ghLinkMatch && /\b(install|add)\b/i.test(userText)) {
+    const ghUrl = ghLinkMatch[0].replace(/[).,;]+$/, "");
+    const chat = getCurrentChat();
+    if (chat.title === "New Chat") chat.title = "Install: " + ghUrl.split("/").pop();
+    chat.messages.push({ role: "user", text: userText });
+    renderMessageBubble("user", userText, []);
+    promptInput.value = ""; promptInput.style.height = "auto";
+    const statusEl = renderMessageBubble("ai", "Installing from GitHub: " + ghUrl + " ...", []);
+    const res = await installFromGitHubUrl(ghUrl, false);
+    const msgText = res.ok
+      ? "Installed '" + res.name + "' into both Plugins and Skills and turned it ON!\nSource: " + res.sourceUrl + "\n\nYou can now tap ☰ → Plugins to manage it, or ask me anything using it."
+      : "Could not auto-fetch from that GitHub link (the repo may be private, missing SKILL.md/plugin.json/README.md, or blocked offline). Tap ☰ → Plugins → ＋ Add to upload its file manually.";
+    statusEl._textNode.textContent = msgText;
+    chat.messages.push({ role: "ai", text: msgText });
+    safeSet(CHATS_KEY, chats);
+    return;
+  }
+  const photosToSend = pendingPhotos.slice();
+  const filesToSend = pendingFiles.slice();
+  pendingPhotos = []; pendingFiles = []; renderChips();
+
+  let targetStudio = activeStudioKey && STUDIOS[activeStudioKey] ? STUDIOS[activeStudioKey] : null;
+  if (activeStudioKey === "selfedit") {
+    const instantReply = tryInstantSelfEdit(userText);
+    if (instantReply) {
+      if (!studioChats.selfedit) studioChats.selfedit = [];
+      if (studioChats.selfedit.length === 0) document.getElementById("messages").innerHTML = "";
+      studioChats.selfedit.push({ role: "user", text: userText });
+      studioChats.selfedit.push({ role: "ai", text: instantReply });
+      saveStudioChats();
+      renderMessageBubble("user", userText, []);
+      renderMessageBubble("ai", instantReply, []);
+      promptInput.value = ""; promptInput.style.height = "auto";
+      return;
+    }
+  }
+  if (targetStudio) {
+    if (!studioChats[activeStudioKey]) studioChats[activeStudioKey] = [];
+    if (studioChats[activeStudioKey].length === 0) document.getElementById("messages").innerHTML = "";
+    studioChats[activeStudioKey].push({ role: "user", text: userText, photos: photosToSend.map(p => ({ dataUrl: p.dataUrl })) });
+    saveStudioChats();
+  } else {
+    const chat = getCurrentChat();
+    if (chat.title === "New Chat") chat.title = (userText || "Uploaded Media").slice(0, 38);
+    chat.ts = Date.now();
+    chat.messages.push({ role: "user", text: userText, photos: photosToSend.map(p => ({ dataUrl: p.dataUrl })) });
+    safeSet(CHATS_KEY, chats);
+  }
+
+  renderMessageBubble("user", userText || "Use attached media", photosToSend);
+  promptInput.value = ""; promptInput.style.height = "auto";
+  sendBtn.disabled = true;
+
+  const activeSkills = skills.filter(s => s.active).map(s => `[Skill: ${s.name}]\n${s.body}`).join("\n\n");
+  const activePlugins = plugins.filter(p => p.active).map(p => `[Plugin: ${p.name}]\n${p.body}`).join("\n\n");
+  const filesCtx = filesToSend.map(f => `[Attached File: ${f.name}]\n${f.text}`).join("\n\n");
+  const studioSys = targetStudio ? ("[Studio Mode: " + targetStudio.name + "]\n" + targetStudio.sys) : "";
+  const stackPref = (cfg.lang && cfg.lang !== "Auto") ? ("[Preferred Language/Stack: " + cfg.lang + "]") : "";
+  const motionPref = (cfg.motion && cfg.motion !== "Auto") ? ("[Motion Style: " + cfg.motion + " — use smooth GPU-accelerated CSS/JS transforms, easing curves, and tasteful micro-interactions]") : "";
+  const voiceFastHint = (typeof gvaOpen !== "undefined" && gvaOpen) ? "[Live Voice Mode: Start with a crisp, natural spoken answer (2-4 short sentences) right away so it speaks instantly, then add concise bullets or script lines if requested. Avoid long preambles.]" : "";
+  const fullPrompt = [voiceFastHint, studioSys, stackPref, motionPref, activeSkills, activePlugins, filesCtx, userText || "Create based on the attached photo/files."].filter(Boolean).join("\n\n");
+
+  const aiEl = renderMessageBubble("ai", "Thinking...", []);
+  const stage = document.getElementById("chatStage");
+
+  try {
+    let reply = "";
+    let streamedSpoken = false;
+    const isLiveNow = (typeof gvaOpen !== "undefined" && gvaOpen);
+    if (isLiveNow && typeof gvaStreamReset === "function") gvaStreamReset();
+
+    const onChunk = (soFar) => {
+      aiEl._textNode.textContent = soFar;
+      stage.scrollTop = stage.scrollHeight;
+      if (typeof gvaOpen !== "undefined" && gvaOpen && typeof gvaStreamUpdate === "function") {
+        if (gvaStreamUpdate(soFar)) streamedSpoken = true;
+      }
+    };
+
+    const fetchWithTimeout = async (url, opts, ms) => {
+      const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), ms || 25000) : null;
+      try {
+        const res = await fetch(url, ctrl ? Object.assign({}, opts, { signal: ctrl.signal }) : opts);
+        return res;
+      } catch (e) {
+        if (e && e.name === "AbortError") throw new Error("Request timed out — check your internet speed and try again.");
+        throw e;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    };
+
+    if (cfg.provider === "gemini") {
+      if (!cfg.apiKey) throw new Error("Tap the top model pill and add your Gemini API key.");
+      reply = await streamGemini(fullPrompt, photosToSend, onChunk);
+    } else if (cfg.provider === "claude") {
+      if (!cfg.apiKey) throw new Error("Tap the top model pill and add your Claude API key.");
+      reply = await streamClaude(fullPrompt, photosToSend, onChunk);
+    } else if (cfg.provider === "pollinations") {
+      const pModel = (cfg.model && cfg.model !== "free") ? cfg.model : "openai";
+      const res = await fetchWithTimeout("https://text.pollinations.ai/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model: pModel, messages: [{ role: "user", content: fullPrompt }] })
+      }, 28000);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      reply = await res.text();
+      onChunk(reply);
+    } else {
+      if (!cfg.apiKey) throw new Error("Tap the top model pill and add your API key.");
+      const res = await fetchWithTimeout(cfg.endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + cfg.apiKey },
+        body: JSON.stringify({ model: cfg.model, messages: [{ role: "user", content: fullPrompt }] })
+      }, 28000);
+      const data = await res.json();
+      if (!res.ok) throw new Error((data.error && data.error.message) || ("HTTP " + res.status));
+      reply = (data.choices && data.choices[0] && data.choices[0].message.content) || JSON.stringify(data);
+      onChunk(reply);
+    }
+
+    const htmlCode = extractHtmlBlock(reply);
+    if (htmlCode) {
+      appendVideoCard(aiEl, htmlCode);
+      gallery.unshift({ id: "g" + Date.now(), type: "video", name: ((targetStudio ? targetStudio.name : "video")).replace(/[^a-z0-9-_ ]/gi, "").slice(0, 20) + ".html", html: htmlCode, ts: Date.now() });
+      if (gallery.length > 24) gallery.length = 24;
+      safeSet(GAL_KEY, gallery);
+    }
+
+    if (typeof gvaOpen !== "undefined" && gvaOpen && typeof gvaStreamFinish === "function") {
+      gvaStreamFinish(reply, streamedSpoken);
+    } else {
+      speakText(reply);
+    }
+
+    if (targetStudio) {
+      studioChats[activeStudioKey].push({ role: "ai", text: reply });
+      saveStudioChats();
+    } else {
+      const chat = getCurrentChat();
+      chat.messages.push({ role: "ai", text: reply });
+      safeSet(CHATS_KEY, chats);
+    }
+  } catch (err) {
+    const cleanErr = (err && err.message) ? err.message : "Could not reach the AI model.";
+    aiEl._textNode.textContent = "Error: " + cleanErr;
+    if (typeof gvaOpen !== "undefined" && gvaOpen) {
+      if (typeof gvaAiText !== "undefined" && gvaAiText) gvaAiText.textContent = "⚠ " + cleanErr;
+      if (typeof setGvaState === "function") setGvaState("idle", "Connection issue — tap orb to retry");
+      if (typeof speakText === "function") speakText(cleanErr.slice(0, 140), true);
+    }
+  } finally {
+    sendBtn.disabled = false;
+  }
+}
+
+sendBtn.onclick = sendPrompt;
+promptInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendPrompt(); }
+});
+
+
+// --- Plugins System ---
+const PLUGINS_KEY = "coding_pro_plugins_v1";
+const DEFAULT_PLUGINS = [
+  {
+    id: "p-gh-installer",
+    name: "github-auto-installer",
+    desc: "Lets you paste any GitHub URL in chat with 'install this' to add it as a plugin or skill.",
+    source: "Built-in",
+    active: true,
+    body: "Support installing GitHub repositories and SKILL.md files directly from chat."
+  },
+  {
+    id: "p-video-enhancer",
+    name: "2d-video-enhancer",
+    desc: "Upgrades generated HTML5 Canvas videos with bold outlines, easing curves, and Web Audio SFX.",
+    source: "Built-in",
+    active: true,
+    body: "When creating videos, always add smooth easing, bold 2D vector outlines, layered background depth, clear readable subtitles, and subtle Web Audio SFX."
+  }
+];
+
+let plugins = safeGet(PLUGINS_KEY, DEFAULT_PLUGINS.map(p => Object.assign({}, p)));
+if (!Array.isArray(plugins) || !plugins.length) plugins = DEFAULT_PLUGINS.map(p => Object.assign({}, p));
+
+function savePlugins() { safeSet(PLUGINS_KEY, plugins); }
+
+function renderPlugins() {
+  const list = document.getElementById("pluginsList");
+  const badge = document.getElementById("sbPluginCount");
+  if (badge) badge.textContent = plugins.filter(p => p.active).length;
+  if (!list) return;
+  list.innerHTML = "";
+  plugins.forEach(p => {
+    const row = document.createElement("div");
+    row.className = "list-row" + (p.active ? " active" : "");
+    const top = document.createElement("div");
+    top.style.display = "flex"; top.style.justifyContent = "space-between"; top.style.alignItems = "center";
+    const title = document.createElement("b");
+    title.textContent = "🧩 " + p.name + (p.active ? " ✓" : "");
+    const bw = document.createElement("div"); bw.style.display = "flex"; bw.style.gap = "5px";
+    const tog = document.createElement("button"); tog.className = "mini-btn" + (p.active ? " accent" : "");
+    tog.textContent = p.active ? "On" : "Off";
+    tog.onclick = () => { p.active = !p.active; savePlugins(); renderPlugins(); };
+    const del = document.createElement("button"); del.className = "mini-btn"; del.textContent = "Del";
+    del.onclick = () => { plugins = plugins.filter(x => x.id !== p.id); savePlugins(); renderPlugins(); };
+    bw.appendChild(tog); bw.appendChild(del); top.appendChild(title); top.appendChild(bw);
+    const d = document.createElement("div"); d.style.fontSize = "0.75rem"; d.style.color = "var(--muted)";
+    d.textContent = (p.source ? "[" + p.source + "] " : "") + (p.desc || "Installed plugin");
+    row.style.cursor = "pointer";
+    row.onclick = () => openPluginDetail(p.id);
+    tog.onclick = (e) => { e.stopPropagation(); p.active = !p.active; savePlugins(); renderPlugins(); };
+    del.onclick = (e) => { e.stopPropagation(); plugins = plugins.filter(x => x.id !== p.id); savePlugins(); renderPlugins(); };
+    const hint = document.createElement("div");
+    hint.style.fontSize = "0.71rem"; hint.style.color = "var(--accent)";
+    hint.textContent = "Tap to view uses & Try in Chat →";
+    row.appendChild(top); row.appendChild(d); row.appendChild(hint); list.appendChild(row);
+  });
+}
+
+const pluginDetailModal = document.getElementById("pluginDetailModal");
+let activeDetailPluginId = null;
+
+function buildPluginUses(p) {
+  const uses = [];
+  if (p.desc) uses.push(p.desc);
+  const rawLines = String(p.body || "").split(/[\n.!?]+/).map(s => s.replace(/^[-*#\s]+/, "").trim()).filter(s => s.length > 18 && s.length < 130);
+  rawLines.slice(0, 3).forEach(line => {
+    if (!uses.includes(line)) uses.push(line);
+  });
+  uses.push("Applies automatically in chat whenever this plugin is turned On.");
+  return uses.slice(0, 4);
+}
+
+function openPluginDetail(id) {
+  const p = plugins.find(x => x.id === id);
+  if (!p) return;
+  activeDetailPluginId = id;
+  document.getElementById("pdTitle").textContent = "🧩 " + p.name;
+  document.getElementById("pdSource").textContent = p.source || "Custom";
+  const st = document.getElementById("pdStatus");
+  st.textContent = p.active ? "On (Active)" : "Off";
+  st.style.color = p.active ? "var(--ok)" : "var(--muted)";
+  document.getElementById("pdDesc").textContent = p.desc || "Installed Coding Pro plugin.";
+  const ul = document.getElementById("pdUses");
+  ul.innerHTML = "";
+  buildPluginUses(p).forEach(u => {
+    const li = document.createElement("li");
+    li.textContent = u;
+    ul.appendChild(li);
+  });
+  document.getElementById("pdBody").textContent = p.body || "No extra instructions.";
+  document.getElementById("pdToggleBtn").textContent = p.active ? "Turn Off" : "Turn On";
+  pluginsModal.classList.remove("open");
+  pluginDetailModal.classList.add("open");
+}
+
+document.getElementById("pdBackBtn").onclick = () => {
+  pluginDetailModal.classList.remove("open");
+  renderPlugins();
+  pluginsModal.classList.add("open");
+};
+
+pluginDetailModal.onclick = (e) => {
+  if (e.target === pluginDetailModal) pluginDetailModal.classList.remove("open");
+};
+
+document.getElementById("pdToggleBtn").onclick = () => {
+  const p = plugins.find(x => x.id === activeDetailPluginId);
+  if (!p) return;
+  p.active = !p.active;
+  savePlugins();
+  renderPlugins();
+  openPluginDetail(p.id);
+};
+
+document.getElementById("pdTryBtn").onclick = () => {
+  const p = plugins.find(x => x.id === activeDetailPluginId);
+  if (!p) return;
+  p.active = true;
+  savePlugins();
+  renderPlugins();
+  // Also activate matching skill if present so it shows as a green chip above input
+  let matchedSkill = skills.find(s => s.name === p.name);
+  if (!matchedSkill) {
+    matchedSkill = { id: "s-plug-" + p.id, name: p.name, desc: p.desc || "From Plugins", active: true, body: p.body || "" };
+    skills.unshift(matchedSkill);
+  } else {
+    matchedSkill.active = true;
+  }
+  safeSet(SKILLS_KEY, skills);
+  renderSkills();
+  renderChips();
+  closeAllModals();
+  pluginDetailModal.classList.remove("open");
+  const inp = document.getElementById("promptInput");
+  inp.value = "Using " + p.name + ": ";
+  inp.focus();
+  inp.dispatchEvent(new Event("input"));
+};
+
+async function installFromGitHubUrl(rawUrl, preferPlugin) {
+  const cands = ghRawUrls(rawUrl);
+  // Also check plugin.json for GitHub repo plugins
+  const repoMatch = rawUrl.trim().match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)/);
+  if (repoMatch) {
+    const o = repoMatch[1], r = repoMatch[2].replace(/\.git$/, "");
+    cands.unshift(`https://raw.githubusercontent.com/${o}/${r}/main/plugin.json`);
+    cands.unshift(`https://raw.githubusercontent.com/${o}/${r}/master/plugin.json`);
+  }
+  const fallbackName = repoMatch ? repoMatch[2].replace(/\.git$/, "") : "github-plugin";
+  for (const cand of cands) {
+    try {
+      const res = await fetch(cand);
+      if (!res.ok) continue;
+      const text = await res.text();
+      if (!text.trim()) continue;
+      let name = fallbackName, desc = "Installed from " + rawUrl, body = text.trim();
+      if (cand.endsWith(".json")) {
+        try {
+          const j = JSON.parse(text);
+          if (j.name) name = j.name;
+          if (j.description) desc = j.description;
+          body = j.instructions || j.prompt || text;
+        } catch (e) {}
+      } else {
+        const parsed = parseFrontmatter(text, fallbackName);
+        name = parsed.name; desc = parsed.desc; body = parsed.body;
+      }
+      if (preferPlugin) {
+        plugins.unshift({ id: "p" + Date.now(), name, desc, source: "GitHub", active: true, body });
+        savePlugins(); renderPlugins();
+      } else {
+        skills.unshift({ id: "s" + Date.now(), name, desc, active: true, body });
+        safeSet(SKILLS_KEY, skills); renderSkills(); renderChips();
+        plugins.unshift({ id: "p" + Date.now(), name, desc, source: "GitHub", active: true, body });
+        savePlugins(); renderPlugins();
+      }
+      return { ok: true, name, sourceUrl: cand };
+    } catch (e) {}
+  }
+  return { ok: false, name: fallbackName };
+}
+
+// Sidebar open/close & rendering
+const sidebar = document.getElementById("sidebar");
+const sidebarBg = document.getElementById("sidebarBg");
+const pluginsModal = document.getElementById("pluginsModal");
+
+function openSidebar() { renderSidebarRecent(); renderPlugins(); sidebar.classList.add("open"); sidebarBg.classList.add("open"); }
+function closeSidebar() { sidebar.classList.remove("open"); sidebarBg.classList.remove("open"); }
+
+function renderSidebarRecent() {
+  const list = document.getElementById("sbRecentList");
+  if (!list) return;
+  list.innerHTML = "";
+  if (!chats.length) {
+    list.innerHTML = '<div style="font-size:0.8rem;color:var(--muted);padding:6px;">No chats yet.</div>';
+    return;
+  }
+  chats.forEach(c => {
+    const row = document.createElement("div");
+    row.className = "sb-chat-btn" + (c.id === currentChatId ? " active" : "");
+    const title = document.createElement("span");
+    title.className = "sb-chat-title";
+    title.textContent = c.title || "Chat";
+    const del = document.createElement("button");
+    del.className = "sb-del"; del.textContent = "×";
+    del.onclick = (e) => {
+      e.stopPropagation();
+      chats = chats.filter(x => x.id !== c.id);
+      safeSet(CHATS_KEY, chats);
+      if (currentChatId === c.id) startNewChat();
+      renderSidebarRecent();
+    };
+    row.appendChild(title); row.appendChild(del);
+    row.onclick = () => { loadChat(c.id); closeSidebar(); };
+    list.appendChild(row);
+  });
+}
+
+// Override top-left ☰ button to open slide-out Sidebar
+document.getElementById("openRecentBtn").onclick = openSidebar;
+document.getElementById("closeSidebarBtn").onclick = closeSidebar;
+sidebarBg.onclick = closeSidebar;
+document.getElementById("sbNewChatBtn").onclick = () => { startNewChat(); closeSidebar(); };
+document.getElementById("sbPluginsBtn").onclick = () => { closeSidebar(); renderPlugins(); pluginsModal.classList.add("open"); };
+document.getElementById("sbSkillsBtn").onclick = () => { closeSidebar(); skillsModal.classList.add("open"); };
+document.getElementById("sbGalleryBtn").onclick = () => { closeSidebar(); renderGallery(); galleryModal.classList.add("open"); };
+document.getElementById("menuPluginsBtn").onclick = () => { plusMenu.classList.remove("open"); renderPlugins(); pluginsModal.classList.add("open"); };
+document.getElementById("closePluginsBtn").onclick = () => pluginsModal.classList.remove("open");
+pluginsModal.onclick = (e) => { if (e.target === pluginsModal) pluginsModal.classList.remove("open"); };
+
+document.getElementById("toggleAddPluginBtn").onclick = () => {
+  const f = document.getElementById("addPluginForm");
+  f.style.display = f.style.display === "none" ? "flex" : "none";
+};
+
+document.getElementById("installPluginGhBtn").onclick = async () => {
+  const url = document.getElementById("pluginGhUrl").value.trim();
+  const msg = document.getElementById("pluginMsg");
+  if (!url) { msg.textContent = "Paste a GitHub repo link first."; return; }
+  msg.textContent = "Installing from GitHub...";
+  const res = await installFromGitHubUrl(url, true);
+  if (res.ok) {
+    msg.textContent = "Installed plugin '" + res.name + "'!";
+    document.getElementById("pluginGhUrl").value = "";
+  } else {
+    msg.textContent = "Could not fetch repo automatically. Upload its .md or .json file instead.";
+  }
+};
+
+document.getElementById("pluginFileInput").onchange = async (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  const text = await file.text();
+  const p = parseFrontmatter(text, file.name.replace(/\.(md|json|js|txt)$/i, ""));
+  plugins.unshift({ id: "p" + Date.now(), name: p.name, desc: p.desc, source: "File", active: true, body: p.body });
+  savePlugins(); renderPlugins();
+  document.getElementById("pluginMsg").textContent = "Installed '" + p.name + "' from file!";
+  e.target.value = "";
+};
+
+document.getElementById("saveCustomPluginBtn").onclick = () => {
+  const name = document.getElementById("customPluginName").value.trim();
+  const body = document.getElementById("customPluginBody").value.trim();
+  if (!name || !body) { document.getElementById("pluginMsg").textContent = "Enter plugin name & instructions."; return; }
+  plugins.unshift({ id: "p" + Date.now(), name, desc: "Custom plugin", source: "Custom", active: true, body });
+  savePlugins(); renderPlugins();
+  document.getElementById("customPluginName").value = "";
+  document.getElementById("customPluginBody").value = "";
+  document.getElementById("pluginMsg").textContent = "Saved plugin '" + name + "'!";
+};
+
+renderPlugins();
+
+
+// --- Theme Switcher (Midnight Aurora / Solar Ember / Cyber Emerald) ---
+const THEME_KEY = "coding_pro_theme_v1";
+const THEME_ORDER = ["aurora", "ember", "emerald"];
+let currentTheme = "aurora";
+try { currentTheme = localStorage.getItem(THEME_KEY) || "aurora"; } catch (e) {}
+
+function applyTheme(t) {
+  currentTheme = THEME_ORDER.includes(t) ? t : "aurora";
+  if (currentTheme === "aurora") document.body.removeAttribute("data-theme");
+  else document.body.setAttribute("data-theme", currentTheme);
+  try { localStorage.setItem(THEME_KEY, currentTheme); } catch (e) {}
+  document.querySelectorAll(".theme-pill").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.setTheme === currentTheme);
+  });
+}
+document.querySelectorAll(".theme-pill").forEach(btn => {
+  btn.onclick = () => applyTheme(btn.dataset.setTheme);
+});
+const sbThemeBtn = document.getElementById("sbThemeBtn");
+if (sbThemeBtn) {
+  sbThemeBtn.onclick = () => {
+    const next = THEME_ORDER[(THEME_ORDER.indexOf(currentTheme) + 1) % THEME_ORDER.length];
+    applyTheme(next);
+  };
+}
+applyTheme(currentTheme);
+
+// --- Voice Input (Web Speech API for Android Chrome) ---
+const micBtn = document.getElementById("micBtn");
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;
+let isListening = false;
+
+if (micBtn) {
+  micBtn.onclick = () => {
+    if (!SpeechRec) {
+      alert("Voice input is not supported in this browser view. Open in Chrome to use mic.");
+      return;
+    }
+    if (!recognition) {
+      recognition = new SpeechRec();
+      recognition.lang = "en-US";
+      recognition.interimResults = true;
+      recognition.continuous = false;
+      recognition.onstart = () => { isListening = true; micBtn.classList.add("listening"); micBtn.textContent = "■"; };
+      recognition.onend = () => { isListening = false; micBtn.classList.remove("listening"); micBtn.textContent = "🎙"; };
+      recognition.onresult = (ev) => {
+        let transcript = "";
+        for (let i = 0; i < ev.results.length; i++) transcript += ev.results[i][0].transcript;
+        promptInput.value = transcript;
+        promptInput.dispatchEvent(new Event("input"));
+      };
+      recognition.onerror = () => { isListening = false; micBtn.classList.remove("listening"); micBtn.textContent = "🎙"; };
+    }
+    if (isListening) recognition.stop();
+    else recognition.start();
+  };
+}
+
+
+// --- Quick-Action Hero Cards ---
+function fillPrompt(txt) {
+  const inp = document.getElementById("promptInput");
+  inp.value = txt;
+  inp.focus();
+  inp.dispatchEvent(new Event("input"));
+}
+const qcPlugins = document.getElementById("qcPlugins");
+if (qcPlugins) qcPlugins.onclick = () => { renderPlugins(); pluginsModal.classList.add("open"); };
+const qcCode = document.getElementById("qcCode");
+if (qcCode) qcCode.onclick = () => fillPrompt("Write clean, production-ready code with error handling and tests for: ");
+const qcWebsite = document.getElementById("qcWebsite");
+if (qcWebsite) qcWebsite.onclick = () => fillPrompt("Create a modern, mobile-friendly single-file HTML/CSS/JS website for: ");
+const qcApp = document.getElementById("qcApp");
+if (qcApp) qcApp.onclick = () => fillPrompt("Build a complete interactive mobile web app inside a single HTML file that does: ");
+const qcBook = document.getElementById("qcBook");
+if (qcBook) qcBook.onclick = () => fillPrompt("Help me create my own book — start with a catchy title, chapter outline, and Chapter 1 about: ");
+const qcVideo = document.getElementById("qcVideo");
+if (qcVideo) qcVideo.onclick = () => fillPrompt("Create a 25-second vertical 9:16 2D animated cartoon video with smooth motion, captions, and sound effects about: ");
+
+
+// --- Pages Manager ---
+const PAGES_KEY = "coding_pro_pages_v1";
+function pageStarterHtml(title, type) {
+  if (type === "book") {
+    return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>${title}</title><style>body{font-family:Georgia,serif;max-width:680px;margin:0 auto;padding:36px 22px;background:#faf8f4;color:#1e1b18;line-height:1.7;}h1{margin-bottom:4px;}.meta{color:#78716c;font-size:0.9rem;margin-bottom:24px;}</style></head><body><h1>${title}</h1><div class="meta">Created in Coding Pro</div><p>Start writing your chapter here, or tap Improve in Chat to expand it with AI.</p></body></html>`;
+  }
+  if (type === "app") {
+    return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>${title}</title><style>body{font-family:system-ui,sans-serif;margin:0;padding:24px;background:#0b0d17;color:#edf2ff;}.card{background:#131829;border:1px solid #2c365a;border-radius:16px;padding:20px;max-width:440px;margin:auto;}</style></head><body><div class="card"><h2>${title}</h2><p>Your mobile web app page is ready to build.</p></div></body></html>`;
+  }
+  if (type === "blank") {
+    return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>${title}</title></head><body><h1>${title}</h1></body></html>`;
+  }
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>${title}</title><style>body{font-family:system-ui,sans-serif;margin:0;padding:48px 24px;background:linear-gradient(135deg,#0b0d17,#1b223a);color:#edf2ff;text-align:center;}h1{font-size:2.2rem;margin-bottom:10px;}p{color:#9fb0d6;max-width:520px;margin:0 auto 24px;}.btn{display:inline-block;padding:12px 24px;border-radius:999px;background:linear-gradient(135deg,#22d3ee,#a78bfa);color:#071019;font-weight:800;text-decoration:none;}</style></head><body><h1>${title}</h1><p>Welcome to your new Coding Pro website page. Customize it anytime or ask AI to add more sections.</p><a class="btn" href="#">Get Started</a></body></html>`;
+}
+
+let pages = safeGet(PAGES_KEY, [
+  { id: "pg-home", title: "Home Page", type: "landing", code: pageStarterHtml("My Coding Pro Site", "landing") }
+]);
+let activePageId = null;
+
+function savePages() { safeSet(PAGES_KEY, pages); }
+
+function renderPages() {
+  const badge = document.getElementById("sbPageCount");
+  if (badge) badge.textContent = pages.length;
+  const list = document.getElementById("pagesList");
+  if (!list) return;
+  list.innerHTML = "";
+  if (!pages.length) {
+    list.innerHTML = '<div style="font-size:0.82rem;color:var(--muted);">No pages yet. Tap ＋ Add Page to create one.</div>';
+    return;
+  }
+  pages.forEach(pg => {
+    const row = document.createElement("div");
+    row.className = "list-row";
+    row.style.cursor = "pointer";
+    const top = document.createElement("div");
+    top.style.display = "flex"; top.style.justifyContent = "space-between"; top.style.alignItems = "center";
+    const nm = document.createElement("b");
+    nm.textContent = "📄 " + pg.title;
+    const bw = document.createElement("div"); bw.style.display = "flex"; bw.style.gap = "5px";
+    const ed = document.createElement("button"); ed.className = "mini-btn accent"; ed.textContent = "Open";
+    ed.onclick = (e) => { e.stopPropagation(); openPageEditor(pg.id); };
+    const del = document.createElement("button"); del.className = "mini-btn"; del.textContent = "Del";
+    del.onclick = (e) => { e.stopPropagation(); pages = pages.filter(x => x.id !== pg.id); savePages(); renderPages(); };
+    bw.appendChild(ed); bw.appendChild(del); top.appendChild(nm); top.appendChild(bw);
+    const meta = document.createElement("div"); meta.style.fontSize = "0.73rem"; meta.style.color = "var(--muted)";
+    meta.textContent = "Type: " + pg.type + " · " + pg.code.length + " chars";
+    row.appendChild(top); row.appendChild(meta);
+    row.onclick = () => openPageEditor(pg.id);
+    list.appendChild(row);
+  });
+}
+
+const pagesModal = document.getElementById("pagesModal");
+const pageEditorModal = document.getElementById("pageEditorModal");
+const peCode = document.getElementById("peCode");
+const peFrame = document.getElementById("peFrame");
+
+function openPageEditor(id) {
+  const pg = pages.find(x => x.id === id);
+  if (!pg) return;
+  activePageId = id;
+  document.getElementById("peTitle").textContent = "📄 " + pg.title;
+  peCode.value = pg.code;
+  peFrame.style.display = "none";
+  pagesModal.classList.remove("open");
+  pageEditorModal.classList.add("open");
+}
+
+peCode.addEventListener("input", () => {
+  const pg = pages.find(x => x.id === activePageId);
+  if (pg) { pg.code = peCode.value; savePages(); }
+});
+
+document.getElementById("pePreviewBtn").onclick = () => {
+  peFrame.style.display = "block";
+  peFrame.srcdoc = peCode.value;
+};
+
+document.getElementById("peDownloadBtn").onclick = () => {
+  const pg = pages.find(x => x.id === activePageId);
+  const safeName = ((pg && pg.title) || "page").toLowerCase().replace(/[^a-z0-9-]+/g, "-") + ".html";
+  downloadHtml(peCode.value, safeName);
+};
+
+document.getElementById("peChatBtn").onclick = () => {
+  const pg = pages.find(x => x.id === activePageId);
+  if (!pg) return;
+  pendingFiles.push({ name: pg.title + ".html", text: peCode.value.slice(0, 20000) });
+  renderChips();
+  pageEditorModal.classList.remove("open");
+  closeAllModals();
+  fillPrompt("Improve and expand this page (" + pg.title + "): ");
+};
+
+document.getElementById("peBackBtn").onclick = () => {
+  pageEditorModal.classList.remove("open");
+  renderPages();
+  pagesModal.classList.add("open");
+};
+
+const sbPagesBtn = document.getElementById("sbPagesBtn");
+if (sbPagesBtn) sbPagesBtn.onclick = () => { closeSidebar(); renderPages(); pagesModal.classList.add("open"); };
+const qcAddPage = document.getElementById("qcAddPage");
+if (qcAddPage) qcAddPage.onclick = () => { renderPages(); pagesModal.classList.add("open"); document.getElementById("addPageForm").style.display = "flex"; };
+document.getElementById("closePagesBtn").onclick = () => pagesModal.classList.remove("open");
+pagesModal.onclick = (e) => { if (e.target === pagesModal) pagesModal.classList.remove("open"); };
+pageEditorModal.onclick = (e) => { if (e.target === pageEditorModal) pageEditorModal.classList.remove("open"); };
+
+document.getElementById("toggleAddPageBtn").onclick = () => {
+  const f = document.getElementById("addPageForm");
+  f.style.display = f.style.display === "none" ? "flex" : "none";
+};
+
+document.getElementById("createPageBtn").onclick = () => {
+  const title = document.getElementById("newPageTitle").value.trim() || ("Page " + (pages.length + 1));
+  const type = document.getElementById("newPageType").value;
+  const pg = { id: "pg-" + Date.now(), title, type, code: pageStarterHtml(title, type) };
+  pages.unshift(pg);
+  savePages();
+  document.getElementById("newPageTitle").value = "";
+  document.getElementById("addPageForm").style.display = "none";
+  renderPages();
+  openPageEditor(pg.id);
+};
+
+renderPages();
+
+
+// --- Dedicated Studio Pages (each icon has its own page & saved chat) ---
+const STUDIOS_KEY = "coding_pro_studio_chats_v1";
+const STUDIOS = {
+  website: {
+    icon: "🌐",
+    name: "Website Studio",
+    desc: "Build responsive websites with live preview",
+    placeholder: "Describe the website you want to build...",
+    sys: "You are Website Studio inside Coding Pro. Build a complete, modern, mobile-friendly single-file HTML/CSS/JS website inside a ```html code block. Use clean typography, responsive layout, smooth hover effects, and real interactive sections.",
+    starters: ["Portfolio website for a creator", "Restaurant menu & booking site", "Product landing page with pricing"]
+  },
+  app: {
+    icon: "📱",
+    name: "App Studio",
+    desc: "Create interactive mobile-first web apps",
+    placeholder: "Describe the app you want to create...",
+    sys: "You are App Studio inside Coding Pro. Build a complete, polished, mobile-first interactive web app inside a single ```html code block with localStorage saving, crisp dark/light UI, real buttons, and zero placeholder logic.",
+    starters: ["Daily habit tracker app", "Expense & budget calculator", "To-do & Pomodoro timer app"]
+  },
+  book: {
+    icon: "📖",
+    name: "Book Studio",
+    desc: "Outline, write & design chapters of your book",
+    placeholder: "What kind of book do you want to create?",
+    sys: "You are Book Studio inside Coding Pro. Help the user write a compelling book. Provide a strong title, chapter outline, and rich readable prose. When asked to format or export a chapter, return a beautifully styled printable HTML book page inside a ```html code block.",
+    starters: ["Sci-fi adventure novel outline + Ch 1", "Short motivational ebook guide", "Kids bedtime picture-book story"]
+  },
+  video: {
+    icon: "🎬",
+    name: "2D Video Studio",
+    desc: "Create 9:16 animated shorts & cartoon scenes",
+    placeholder: "What kind of 2D video do you want to make?",
+    sys: "You are 2D Video Studio inside Coding Pro. Return ONE complete self-contained HTML5/CSS/Canvas 2D animation inside a ```html code block in 9:16 vertical ratio with expressive outlined cartoon characters, layered moving backgrounds, bold synced subtitles, Play/Pause controls, and Web Audio SFX.",
+    starters: ["Cat astronaut funny short", "Dog vs vacuum cleaner cartoon", "30s motivational neon kinetic text"]
+  },
+  code: {
+    icon: "💻",
+    name: "Code Studio",
+    desc: "Write, debug, refactor & test clean code",
+    placeholder: "Ask what code, script, or bug to work on...",
+    sys: "You are Code Studio inside Coding Pro, a senior software engineer. Write clean, complete, runnable code with explicit edge-case handling, zero placeholders, security best practices, and brief verification steps.",
+    starters: ["Python CSV validator script", "Debug a JavaScript async error", "Build a REST API starter"]
+  },
+  plugins: {
+    icon: "🧩",
+    name: "Plugins Studio",
+    desc: "Install GitHub repos, build & test plugins",
+    placeholder: "Paste a GitHub repo link + 'install this', or ask to create a plugin...",
+    sys: "You are Plugins Studio inside Coding Pro. Help the user discover, design, explain, and create custom Coding Pro plugins or SKILL.md instruction files.",
+    starters: ["Create a YouTube scriptwriter plugin", "Create a UI color palette plugin", "Show what my active plugins do"]
+  }
+};
+
+let studioChats = safeGet(STUDIOS_KEY, {});
+let activeStudioKey = null;
+
+function saveStudioChats() { safeSet(STUDIOS_KEY, studioChats); }
+
+function renderStudioEmpty(st) {
+  const box = document.getElementById("messages");
+  box.innerHTML = "";
+  const wrap = document.createElement("div");
+  wrap.className = "studio-empty";
+  wrap.innerHTML = `<div style="font-size:2.4rem;">${st.icon}</div><h2>${st.name}</h2><div style="font-size:0.86rem;max-width:300px;">${st.desc}</div>`;
+  const chips = document.createElement("div");
+  chips.className = "studio-starters";
+  (st.starters || []).forEach(txt => {
+    const b = document.createElement("button");
+    b.className = "starter-chip";
+    b.textContent = txt;
+    b.onclick = () => fillPrompt(txt);
+    chips.appendChild(b);
+  });
+  wrap.appendChild(chips);
+  box.appendChild(wrap);
+}
+
+function openStudio(key) {
+  const st = STUDIOS[key];
+  if (!st) return;
+  activeStudioKey = key;
+  closeAllModals();
+  closeSidebar();
+  document.getElementById("welcomeScreen").style.display = "none";
+  document.getElementById("studioBanner").classList.add("open");
+  document.getElementById("studioIcon").textContent = st.icon;
+  document.getElementById("studioName").textContent = st.name;
+  document.getElementById("studioDesc").textContent = st.desc;
+  const manageBtn = document.getElementById("studioManageBtn");
+  manageBtn.style.display = (key === "plugins") ? "inline-block" : "none";
+  promptInput.placeholder = st.placeholder;
+
+  const history = studioChats[key] || [];
+  if (!history.length) {
+    renderStudioEmpty(st);
+  } else {
+    document.getElementById("messages").innerHTML = "";
+    history.forEach(m => renderMessageBubble(m.role, m.text, m.photos || []));
+  }
+}
+
+function exitStudioToHome() {
+  activeStudioKey = null;
+  document.getElementById("studioBanner").classList.remove("open");
+  promptInput.placeholder = "How can I help you today?";
+  startNewChat();
+}
+
+document.getElementById("studioBackBtn").onclick = exitStudioToHome;
+document.getElementById("studioManageBtn").onclick = () => { renderPlugins(); pluginsModal.classList.add("open"); };
+document.getElementById("studioClearBtn").onclick = () => {
+  if (!activeStudioKey) return;
+  studioChats[activeStudioKey] = [];
+  saveStudioChats();
+  renderStudioEmpty(STUDIOS[activeStudioKey]);
+};
+
+// Override home hero cards to open each dedicated studio page!
+if (document.getElementById("qcWebsite")) document.getElementById("qcWebsite").onclick = () => openStudio("website");
+if (document.getElementById("qcApp")) document.getElementById("qcApp").onclick = () => openStudio("app");
+if (document.getElementById("qcBook")) document.getElementById("qcBook").onclick = () => openStudio("book");
+if (document.getElementById("qcVideo")) document.getElementById("qcVideo").onclick = () => openStudio("video");
+if (document.getElementById("qcCode")) document.getElementById("qcCode").onclick = () => openStudio("code");
+if (document.getElementById("qcPlugins")) document.getElementById("qcPlugins").onclick = () => openStudio("plugins");
+
+// Also exit studio cleanly when tapping New Chat or loading a Recent Chat
+const _origLoadChat = loadChat;
+loadChat = function(id) {
+  activeStudioKey = null;
+  document.getElementById("studioBanner").classList.remove("open");
+  promptInput.placeholder = "How can I help you today?";
+  _origLoadChat(id);
+};
+
+
+// --- Model Tier Presets + Programming Language & Motion Engine ---
+const MODEL_PRESETS = {
+  gemini: { fast: "gemini-3.8-flash", smart: "gemini-2.5-pro", best: "gemini-3.0-pro" },
+  claude: { fast: "claude-3-5-haiku-20241022", smart: "claude-sonnet-4-20250514", best: "claude-opus-4-20250514" },
+  openai: { fast: "openai/gpt-4o-mini", smart: "anthropic/claude-3.7-sonnet", best: "openai/o3-mini" },
+  pollinations: { fast: "free", smart: "free", best: "free" }
+};
+
+if (!cfg.lang) cfg.lang = "Auto";
+if (!cfg.motion) cfg.motion = "Auto";
+
+const langSelect = document.getElementById("langSelect");
+const motionSelect = document.getElementById("motionSelect");
+if (langSelect) {
+  langSelect.value = cfg.lang;
+  langSelect.onchange = () => { cfg.lang = langSelect.value; saveCfg(); };
+}
+if (motionSelect) {
+  motionSelect.value = cfg.motion;
+  motionSelect.onchange = () => { cfg.motion = motionSelect.value; saveCfg(); };
+}
+
+function applyModelPreset(tier) {
+  const map = MODEL_PRESETS[cfg.provider] || MODEL_PRESETS.gemini;
+  cfg.model = map[tier] || cfg.model;
+  modelInput.value = cfg.model;
+  saveCfg();
+  document.getElementById("presetFastBtn").classList.toggle("active", tier === "fast");
+  document.getElementById("presetSmartBtn").classList.toggle("active", tier === "smart");
+  document.getElementById("presetBestBtn").classList.toggle("active", tier === "best");
+}
+document.getElementById("presetFastBtn").onclick = () => applyModelPreset("fast");
+document.getElementById("presetSmartBtn").onclick = () => applyModelPreset("smart");
+document.getElementById("presetBestBtn").onclick = () => applyModelPreset("best");
+
+
+const modelLibrarySelect = document.getElementById("modelLibrarySelect");
+if (modelLibrarySelect) {
+  modelLibrarySelect.onchange = () => {
+    const val = modelLibrarySelect.value;
+    if (!val) return;
+    const parts = val.split("|");
+    cfg.provider = parts[0];
+    cfg.model = parts[1];
+    if (cfg.provider === "openai" && !cfg.endpoint) {
+      cfg.endpoint = "https://openrouter.ai/api/v1/chat/completions";
+    }
+    saveCfg();
+    syncSettingsUi();
+  };
+}
+
+
+// --- Built-in "Edit Coding Pro" Live Self-Customization Chat ---
+const CUSTOM_UI_KEY = "coding_pro_custom_ui_v1";
+const COLOR_MAP = {
+  red: ["#f43f5e", "#fb7185"],
+  blue: ["#3b82f6", "#60a5fa"],
+  cyan: ["#22d3ee", "#06b6d4"],
+  purple: ["#a855f7", "#c084fc"],
+  violet: ["#8b5cf6", "#a78bfa"],
+  green: ["#10b981", "#34d399"],
+  emerald: ["#10b981", "#2dd4bf"],
+  gold: ["#f59e0b", "#fbbf24"],
+  yellow: ["#eab308", "#fde047"],
+  orange: ["#f97316", "#fb923c"],
+  pink: ["#ec4899", "#f472b6"],
+  white: ["#e2e8f0", "#94a3b8"]
+};
+
+let customUi = safeGet(CUSTOM_UI_KEY, {});
+
+function applyCustomUi() {
+  if (customUi.accent) document.documentElement.style.setProperty("--accent", customUi.accent);
+  if (customUi.accent2) document.documentElement.style.setProperty("--accent-2", customUi.accent2);
+  if (customUi.bg) document.documentElement.style.setProperty("--bg", customUi.bg);
+  if (customUi.brand) {
+    const eb = document.querySelector(".brand-eyebrow");
+    if (eb) eb.textContent = customUi.brand;
+    document.title = customUi.brand;
+  }
+  if (customUi.tagline) {
+    const h1 = document.querySelector(".welcome h1");
+    if (h1) h1.textContent = customUi.tagline;
+  }
+  if (customUi.subtag) {
+    const p = document.querySelector(".welcome p");
+    if (p) p.textContent = customUi.subtag;
+  }
+  if (customUi.logoEmoji) {
+    const svg = document.querySelector(".starburst");
+    if (svg) {
+      let badge = document.getElementById("customLogoBadge");
+      if (!badge) {
+        badge = document.createElement("div");
+        badge.id = "customLogoBadge";
+        badge.style.fontSize = "3.4rem";
+        badge.style.lineHeight = "1";
+        svg.parentNode.insertBefore(badge, svg);
+      }
+      badge.textContent = customUi.logoEmoji;
+      svg.style.display = "none";
+    }
+  } else {
+    const svg = document.querySelector(".starburst");
+    const badge = document.getElementById("customLogoBadge");
+    if (badge) badge.remove();
+    if (svg) svg.style.display = "block";
+  }
+  if (customUi.customCss) {
+    let styleEl = document.getElementById("customUserCss");
+    if (!styleEl) {
+      styleEl = document.createElement("style");
+      styleEl.id = "customUserCss";
+      document.head.appendChild(styleEl);
+    }
+    styleEl.textContent = customUi.customCss;
+  }
+  if (Array.isArray(customUi.extraCards)) {
+    const grid = document.querySelector(".quick-grid");
+    if (grid) {
+      grid.querySelectorAll(".q-card-custom").forEach(el => el.remove());
+      customUi.extraCards.forEach(c => {
+        const b = document.createElement("button");
+        b.className = "q-card q-card-custom";
+        b.innerHTML = `<span class="q-title">✨ ${c.title}</span><span class="q-sub">Custom card</span>`;
+        b.onclick = () => fillPrompt("Help me with " + c.title + ": ");
+        grid.appendChild(b);
+      });
+    }
+  }
+}
+
+function tryInstantSelfEdit(text) {
+  const lower = text.toLowerCase();
+  const changes = [];
+
+  if (/\breset\b.*\b(theme|edit|style|ui|default|all|coding pro)\b/.test(lower)) {
+    customUi = {};
+    safeSet(CUSTOM_UI_KEY, customUi);
+    document.documentElement.style.removeProperty("--accent");
+    document.documentElement.style.removeProperty("--accent-2");
+    document.documentElement.style.removeProperty("--bg");
+    const styleEl = document.getElementById("customUserCss");
+    if (styleEl) styleEl.remove();
+    applyCustomUi();
+    return "Reset Coding Pro back to the default Midnight Aurora design!";
+  }
+
+  // Theme switch
+  if (/\b(ember|emerald|aurora)\b/.test(lower)) {
+    const t = lower.match(/\b(ember|emerald|aurora)\b/)[1];
+    applyTheme(t);
+    changes.push("Switched theme to **" + t + "**");
+  }
+
+  // Color change
+  const colorMatch = lower.match(/(?:color|accent|theme)\s+(?:to\s+)?(red|blue|cyan|purple|violet|green|emerald|gold|yellow|orange|pink|white)/);
+  if (colorMatch && COLOR_MAP[colorMatch[1]]) {
+    customUi.accent = COLOR_MAP[colorMatch[1]][0];
+    customUi.accent2 = COLOR_MAP[colorMatch[1]][1];
+    changes.push("Changed accent color to **" + colorMatch[1] + "**");
+  }
+
+  // Hex color change
+  const hexMatch = text.match(/#[0-9a-fA-F]{6}\b/);
+  if (hexMatch && /color|accent|bg|background/.test(lower)) {
+    if (/bg|background/.test(lower)) {
+      customUi.bg = hexMatch[0];
+      changes.push("Changed background color to **" + hexMatch[0] + "**");
+    } else {
+      customUi.accent = hexMatch[0];
+      changes.push("Changed accent color to **" + hexMatch[0] + "**");
+    }
+  }
+
+  // Brand / badge name
+  const brandMatch = text.match(/(?:brand|name|badge)\s+(?:to|=)\s+["']?([^"'\n]+)["']?/i);
+  if (brandMatch) {
+    customUi.brand = brandMatch[1].trim();
+    changes.push("Changed brand name to **" + customUi.brand + "**");
+  }
+
+  // Tagline / title
+  const tagMatch = text.match(/(?:tagline|title|heading|headline)\s+(?:to|=)\s+["']?([^"'\n]+)["']?/i);
+  if (tagMatch) {
+    customUi.tagline = tagMatch[1].trim();
+    changes.push("Changed tagline to **" + customUi.tagline + "**");
+  }
+
+  // Logo / icon emoji
+  const logoMatch = text.match(/(?:logo|icon)\s+(?:to|=)\s+(\S+)/i);
+  if (logoMatch) {
+    customUi.logoEmoji = logoMatch[1].trim();
+    changes.push("Changed logo icon to " + customUi.logoEmoji);
+  }
+
+  // Add custom home card
+  const cardMatch = text.match(/add\s+(?:card|button|studio|page|icon)\s+["']?([^"'\n]+)["']?/i);
+  if (cardMatch) {
+    if (!Array.isArray(customUi.extraCards)) customUi.extraCards = [];
+    const cardTitle = cardMatch[1].trim().slice(0, 22);
+    customUi.extraCards.push({ title: cardTitle });
+    changes.push("Added home card **" + cardTitle + "**");
+  }
+
+  // Direct CSS rule block if user sends ```css ... ```
+  const cssBlock = text.match(/```css\s*([\s\S]*?)```/i);
+  if (cssBlock && cssBlock[1]) {
+    customUi.customCss = (customUi.customCss || "") + "\n" + cssBlock[1].trim();
+    changes.push("Applied custom CSS styles live");
+  }
+
+  if (changes.length) {
+    safeSet(CUSTOM_UI_KEY, customUi);
+    applyCustomUi();
+    return "Done! Applied live inside Coding Pro (saved on your device):\n- " + changes.join("\n- ") + "\n\nTap ← Home to see your updated design!";
+  }
+  return null;
+}
+
+STUDIOS.selfedit = {
+  icon: "🛠",
+  name: "Edit Coding Pro",
+  desc: "Type any change to edit logo, colors, title, cards & styles live",
+  placeholder: "e.g. 'change color to red', 'change logo to 🚀', 'change tagline to My AI Studio'...",
+  sys: "You are the Coding Pro Self-Editor. When the user wants to customize the look of Coding Pro, return a concise explanation and optionally a ```css block with clean styles for CSS variables (--bg, --surface, --text, --accent, --accent-2) or classes (.welcome, .q-card, .composer, .send-btn).",
+  starters: [
+    "change color to gold",
+    "change logo to 🚀",
+    "change tagline to My AI Studio",
+    "add card Music Maker",
+    "reset theme to default"
+  ]
+};
+
+const sbSelfEditBtn = document.getElementById("sbSelfEditBtn");
+if (sbSelfEditBtn) sbSelfEditBtn.onclick = () => openStudio("selfedit");
+
+applyCustomUi();
+
+
+// --- AI Agents Workflow Automation System ---
+const AGENTS_KEY = "coding_pro_agents_v1";
+const DEFAULT_AGENTS = [
+  {
+    id: "ag-youtube",
+    name: "YouTube Automation Agent",
+    goal: "Automates viral hooks, scripts, SEO titles, descriptions, tags, thumbnails, and Shorts/long-form plans.",
+    steps: "1. Suggest 3 high-CTR titles and a bold thumbnail concept.\n2. Write a tight hook (0-3s), full script, and visual scene cues.\n3. Generate SEO description, chapters, and 15 hashtags.\n4. Output a clean upload checklist & posting schedule."
+  },
+  {
+    id: "ag-instagram",
+    name: "Instagram Reels Agent",
+    goal: "Automates Reels scripts, captions, hashtag sets, carousel ideas, and engagement CTAs.",
+    steps: "1. Write a scroll-stopping 2-second Reel hook and 20-30s script.\n2. Map fast beat cuts (every 2-3s), text overlays, and music mood.\n3. Write a crisp caption with a comment/save CTA and 12 targeted hashtags.\n4. Suggest 1 follow-up Story poll to boost reach."
+  },
+  {
+    id: "ag-facebook",
+    name: "Facebook Page Agent",
+    goal: "Automates Facebook posts, Reels scripts, community engagement prompts, and weekly content calendars.",
+    steps: "1. Write a catchy Facebook hook headline and shareable post/Reel script.\n2. Add a relatable visual/video shot plan or carousel slides.\n3. Include a conversation-starting question or poll CTA.\n4. Build a 5-day posting calendar with best content formats."
+  },
+  {
+    id: "ag-shorts",
+    name: "Shorts Video Pipeline",
+    goal: "Automates hook, script, character sheet, SFX, and 9:16 HTML animation.",
+    steps: "1. Write a punchy 25-second vertical script with a 2-second hook.\n2. Define one locked character design repeated in every shot.\n3. Produce a 6-shot editing timeline with SFX/music cues.\n4. Output a self-contained 9:16 HTML5 Canvas animated preview inside a ```html block."
+  },
+  {
+    id: "ag-web-launch",
+    name: "Website Launch Agent",
+    goal: "Automates UX outline, copywriting, responsive code, and launch checklist.",
+    steps: "1. Outline hero, features, social proof, and CTA copy.\n2. Build a complete responsive single-file HTML/CSS/JS landing page inside a ```html block.\n3. Add smooth scroll/hover motion and mobile navigation.\n4. Finish with a 3-step GitHub Pages launch checklist."
+  },
+  {
+    id: "ag-book-auto",
+    name: "Book Creator Agent",
+    goal: "Automates book title, chapter outline, Chapter 1 draft, and printable page.",
+    steps: "1. Pitch 3 catchy book titles and subtitle.\n2. Create a 10-chapter outline.\n3. Write an engaging Chapter 1 draft.\n4. Format Chapter 1 as a clean printable HTML page inside a ```html block."
+  }
+];
+
+let agents = safeGet(AGENTS_KEY, DEFAULT_AGENTS.map(a => Object.assign({}, a)));
+if (!Array.isArray(agents) || !agents.length) agents = DEFAULT_AGENTS.map(a => Object.assign({}, a));
+
+function saveAgents() { safeSet(AGENTS_KEY, agents); }
+
+STUDIOS.agents = {
+  icon: "🤖",
+  name: "AI Agents Studio",
+  desc: "Create & run automated multi-step AI workflows",
+  placeholder: "Give your workflow task (or tap Manage to pick/create an agent)...",
+  sys: "You are AI Agents Studio inside Coding Pro. For EVERY request, execute a 3-stage Research -> Create -> Publish-Ready workflow: (1) RESEARCH: identify viral/trending topics, hooks, audience angles, and competitor patterns; (2) CREATE: generate the complete script, video/Reel shot plan, design, or HTML/code deliverable; (3) POST PACKAGE: deliver a ready-to-publish title, caption, hashtags, thumbnail prompt, and posting schedule so the user can post immediately to YouTube, Instagram, or Facebook.",
+  starters: [
+    "Run Shorts Video Pipeline: Cat astronaut",
+    "Run Website Launch Agent: Coffee shop brand",
+    "Create an AI agent to automate daily coding study"
+  ]
+};
+
+const agentsModal = document.getElementById("agentsModal");
+
+function renderAgents() {
+  const badge = document.getElementById("sbAgentCount");
+  if (badge) badge.textContent = agents.length;
+  const list = document.getElementById("agentsList");
+  if (!list) return;
+  list.innerHTML = "";
+  agents.forEach(ag => {
+    const row = document.createElement("div");
+    row.className = "list-row";
+    const top = document.createElement("div");
+    top.style.display = "flex"; top.style.justifyContent = "space-between"; top.style.alignItems = "center";
+    const title = document.createElement("b");
+    title.textContent = "🤖 " + ag.name;
+    const bw = document.createElement("div"); bw.style.display = "flex"; bw.style.gap = "5px";
+    const runBtn = document.createElement("button"); runBtn.className = "mini-btn accent"; runBtn.textContent = "▶ Run";
+    runBtn.onclick = () => {
+      agentsModal.classList.remove("open");
+      openStudio("agents");
+      fillPrompt(`[Run Agent: ${ag.name}]\nGoal: ${ag.goal}\nWorkflow Steps:\n${ag.steps}\n\nTask Input: `);
+    };
+    const delBtn = document.createElement("button"); delBtn.className = "mini-btn"; delBtn.textContent = "Del";
+    delBtn.onclick = () => { agents = agents.filter(x => x.id !== ag.id); saveAgents(); renderAgents();
+
+let selectedAgentId = null;
+
+function renderAgentPageStrip() {
+  const scroll = document.getElementById("agentScrollList");
+  if (!scroll) return;
+  scroll.innerHTML = "";
+  agents.forEach(ag => {
+    const card = document.createElement("div");
+    card.className = "agent-pill-card" + (ag.id === selectedAgentId ? " active" : "");
+    const title = document.createElement("b");
+    title.textContent = "🤖 " + ag.name;
+    const desc = document.createElement("span");
+    desc.textContent = ag.goal;
+    const runBtn = document.createElement("button");
+    runBtn.textContent = (ag.id === selectedAgentId) ? "✓ Loaded — Run" : "▶ Load & Run";
+    runBtn.onclick = () => {
+      selectedAgentId = ag.id;
+      renderAgentPageStrip();
+
+window.__cpWebResearch = true;
+const toggleResearchBtn = document.getElementById("toggleResearchBtn");
+if (toggleResearchBtn) {
+  toggleResearchBtn.onclick = () => {
+    window.__cpWebResearch = !window.__cpWebResearch;
+    toggleResearchBtn.textContent = window.__cpWebResearch ? "🔍 Research: ON" : "🔍 Research: OFF";
+    toggleResearchBtn.classList.toggle("ok", window.__cpWebResearch);
+  };
+}
+
+      fillPrompt(`[Run Agent: ${ag.name}]\nGoal: ${ag.goal}\nWorkflow Steps:\n${ag.steps}\n\nTask Input: `);
+    };
+    card.appendChild(title);
+    card.appendChild(desc);
+    card.appendChild(runBtn);
+    scroll.appendChild(card);
+  });
+}
+
+const stripNewAgentBtn = document.getElementById("stripNewAgentBtn");
+if (stripNewAgentBtn) {
+  stripNewAgentBtn.onclick = () => {
+    renderAgents();
+    document.getElementById("addAgentForm").style.display = "flex";
+    agentsModal.classList.add("open");
+  };
+}
+
+// Keep strip synced when entering/exiting AI Agents Studio
+const _openStudioWithAgents = openStudio;
+openStudio = function(key) {
+  _openStudioWithAgents(key);
+  const strip = document.getElementById("agentsPageStrip");
+  if (strip) {
+    if (key === "agents") {
+      strip.classList.add("open");
+      renderAgentPageStrip();
+    } else {
+      strip.classList.remove("open");
+    }
+  }
+};
+
+const _exitWithAgents = exitStudioToHome;
+exitStudioToHome = function() {
+  const strip = document.getElementById("agentsPageStrip");
+  if (strip) strip.classList.remove("open");
+  selectedAgentId = null;
+  _exitWithAgents();
+};
+
+const _saveAgentOrig = document.getElementById("saveAgentBtn").onclick;
+document.getElementById("saveAgentBtn").onclick = () => {
+  _saveAgentOrig();
+  renderAgentPageStrip();
+};
+
+renderAgentPageStrip();
+ };
+    bw.appendChild(runBtn); bw.appendChild(delBtn); top.appendChild(title); top.appendChild(bw);
+    const goal = document.createElement("div");
+    goal.style.fontSize = "0.76rem"; goal.style.color = "var(--muted)";
+    goal.textContent = ag.goal;
+    row.appendChild(top); row.appendChild(goal); list.appendChild(row);
+  });
+}
+
+const qcAgents = document.getElementById("qcAgents");
+if (qcAgents) qcAgents.onclick = () => openStudio("agents");
+const sbAgentsBtn = document.getElementById("sbAgentsBtn");
+if (sbAgentsBtn) sbAgentsBtn.onclick = () => { closeSidebar(); renderAgents(); agentsModal.classList.add("open"); };
+document.getElementById("closeAgentsBtn").onclick = () => agentsModal.classList.remove("open");
+agentsModal.onclick = (e) => { if (e.target === agentsModal) agentsModal.classList.remove("open"); };
+document.getElementById("toggleAddAgentBtn").onclick = () => {
+  const f = document.getElementById("addAgentForm");
+  f.style.display = f.style.display === "none" ? "flex" : "none";
+};
+document.getElementById("saveAgentBtn").onclick = () => {
+  const name = document.getElementById("newAgentName").value.trim();
+  const goal = document.getElementById("newAgentGoal").value.trim() || "Custom automated workflow";
+  const steps = document.getElementById("newAgentSteps").value.trim();
+  if (!name || !steps) return;
+  agents.unshift({ id: "ag-" + Date.now(), name, goal, steps });
+  saveAgents();
+  document.getElementById("newAgentName").value = "";
+  document.getElementById("newAgentGoal").value = "";
+  document.getElementById("newAgentSteps").value = "";
+  document.getElementById("addAgentForm").style.display = "none";
+  renderAgents();
+};
+
+// Show Manage button inside AI Agents Studio too
+const _origOpenStudio = openStudio;
+openStudio = function(key) {
+  _origOpenStudio(key);
+  const manageBtn = document.getElementById("studioManageBtn");
+  if (key === "agents") {
+    manageBtn.style.display = "inline-block";
+    manageBtn.textContent = "Workflows";
+    manageBtn.onclick = () => { renderAgents(); agentsModal.classList.add("open"); };
+  } else if (key === "plugins") {
+    manageBtn.style.display = "inline-block";
+    manageBtn.textContent = "Manage";
+    manageBtn.onclick = () => { renderPlugins(); pluginsModal.classList.add("open"); };
+  }
+};
+
+renderAgents();
+
+
+// --- Offline / Data-Off Alert & Auto-Queue Resume ---
+let queuedOfflinePrompt = null;
+const netBanner = document.getElementById("netBanner");
+const netBannerText = document.getElementById("netBannerText");
+const netActionBtn = document.getElementById("netActionBtn");
+
+function notifyOffline(title, body) {
+  try {
+    if ("Notification" in window && Notification.permission === "granted") {
+      new Notification(title, { body });
+    }
+  } catch (e) {}
+}
+
+function updateNetworkBanner() {
+  if (!netBanner) return;
+  if (!navigator.onLine) {
+    netBanner.classList.add("open");
+    netBanner.classList.remove("online");
+    netBannerText.textContent = queuedOfflinePrompt
+      ? "⚠ Data is OFF — agent workflow queued. Turn on data to resume!"
+      : "⚠ Data is OFF — turn on internet to run your AI Agent workflow.";
+    netActionBtn.style.display = "none";
+    notifyOffline("Coding Pro Agent Paused", "Turn on mobile data or Wi-Fi to continue your workflow.");
+  } else if (queuedOfflinePrompt) {
+    netBanner.classList.add("open", "online");
+    netBannerText.textContent = "✅ Data is back ON — your queued agent workflow is ready!";
+    netActionBtn.style.display = "inline-block";
+    notifyOffline("Coding Pro Agent Ready", "Internet is back on. Tap Run Queued to continue.");
+  } else {
+    netBanner.classList.remove("open", "online");
+  }
+}
+
+window.addEventListener("offline", updateNetworkBanner);
+window.addEventListener("online", updateNetworkBanner);
+if (netActionBtn) {
+  netActionBtn.onclick = () => {
+    if (!queuedOfflinePrompt) return;
+    const saved = queuedOfflinePrompt;
+    queuedOfflinePrompt = null;
+    updateNetworkBanner();
+    promptInput.value = saved;
+    sendPrompt();
+  };
+}
+
+// Request notification permission quietly on first offline-capable click if user interacts
+document.addEventListener("click", () => {
+  try {
+    if ("Notification" in window && Notification.permission === "default") {
+      Notification.requestPermission().catch(() => {});
+    }
+  } catch (e) {}
+}, { once: true });
+
+updateNetworkBanner();
+
+
+// --- Google-Style Live Voice Assistant (Instant Streaming + Dynamic SVG Icons) ---
+const VOICE_REPLY_KEY = "coding_pro_voice_reply_v1";
+const VOICE_LANG_KEY = "coding_pro_voice_lang_v1";
+const VOICE_LOOP_KEY = "coding_pro_voice_loop_v1";
+
+let voiceReplyEnabled = true;
+let voiceLang = "en-IN";
+let gvaAutoLoop = true;
+let gvaOpen = false;
+let gvaState = "idle"; // idle | listening | thinking | speaking
+let gvaAudioCtx = null;
+let gvaAnalyser = null;
+let gvaMicStream = null;
+let gvaRafId = 0;
+
+// Smooth sentence-by-sentence speech queue for instant reply
+let gvaSpeechQueue = [];
+let gvaSpokenOffset = 0;
+let gvaSpeakingQueueActive = false;
+
+// Custom sleek SVG icons (change dynamically whenever you talk!)
+const SVG_MIC = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>';
+const SVG_STOP = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="3"/></svg>';
+const SVG_WAVE = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="4" y1="10" x2="4" y2="14"/><line x1="8" y1="6" x2="8" y2="18"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="16" y1="7" x2="16" y2="17"/><line x1="20" y1="10" x2="20" y2="14"/></svg>';
+const SVG_PRISM_IDLE = '<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L20 6.5V17.5L12 22L4 17.5V6.5L12 2Z" stroke="rgba(147,197,253,0.9)"/><path d="M12 8a2.2 2.2 0 0 0-2.2 2.2v2.4a2.2 2.2 0 0 0 4.4 0v-2.4A2.2 2.2 0 0 0 12 8z" fill="#60a5fa" stroke="none"/><path d="M8.5 12.2a3.5 3.5 0 0 0 7 0" stroke="#ffffff" stroke-width="1.6"/></svg>';
+const SVG_THINK_SPINNER = '<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9" stroke="rgba(255,255,255,0.18)"/><path d="M12 3a9 9 0 0 1 9 9" stroke="#FBBC05"/><path d="M21 12a9 9 0 0 1-9 9" stroke="#4285F4"/></svg>';
+
+try {
+  const vr = localStorage.getItem(VOICE_REPLY_KEY);
+  if (vr !== null) voiceReplyEnabled = vr === "true";
+  const vl = localStorage.getItem(VOICE_LANG_KEY);
+  if (vl) voiceLang = vl;
+  const vloop = localStorage.getItem(VOICE_LOOP_KEY);
+  if (vloop !== null) gvaAutoLoop = vloop === "true";
+} catch (e) {}
+
+const voiceReplyBtn = document.getElementById("voiceReplyBtn");
+const vaBar = document.getElementById("vaBar");
+const vaBarText = document.getElementById("vaBarText");
+const vaStopSpeakBtn = document.getElementById("vaStopSpeakBtn");
+const talkToAgentBtn = document.getElementById("talkToAgentBtn");
+const liveVoiceBtn = document.getElementById("liveVoiceBtn");
+
+const gvaOverlay = document.getElementById("gvaOverlay");
+const gvaModeText = document.getElementById("gvaModeText");
+const gvaLangSelect = document.getElementById("gvaLangSelect");
+const gvaLoopBtn = document.getElementById("gvaLoopBtn");
+const gvaLoopText = document.getElementById("gvaLoopText");
+const gvaOrbStage = document.getElementById("gvaOrbStage");
+const gvaBars = document.getElementById("gvaBars");
+const gvaCenterSvg = document.getElementById("gvaCenterSvg");
+const gvaStateLabel = document.getElementById("gvaStateLabel");
+const gvaUserText = document.getElementById("gvaUserText");
+const gvaAiText = document.getElementById("gvaAiText");
+const gvaChips = document.getElementById("gvaChips");
+const gvaMuteBtn = document.getElementById("gvaMuteBtn");
+const gvaTalkBtn = document.getElementById("gvaTalkBtn");
+const gvaTalkSvg = document.getElementById("gvaTalkSvg");
+const gvaCloseBtn = document.getElementById("gvaCloseBtn");
+
+let autoSendVoice = false;
+
+if (gvaLangSelect) {
+  gvaLangSelect.value = voiceLang;
+  gvaLangSelect.onchange = () => {
+    voiceLang = gvaLangSelect.value;
+    try { localStorage.setItem(VOICE_LANG_KEY, voiceLang); } catch (e) {}
+    if (recognition) recognition.lang = voiceLang;
+  };
+}
+
+function updateLoopBtnUi() {
+  if (!gvaLoopBtn) return;
+  gvaLoopBtn.classList.toggle("active", gvaAutoLoop);
+  if (gvaLoopText) gvaLoopText.textContent = gvaAutoLoop ? "Auto" : "Manual";
+}
+updateLoopBtnUi();
+if (gvaLoopBtn) {
+  gvaLoopBtn.onclick = () => {
+    gvaAutoLoop = !gvaAutoLoop;
+    try { localStorage.setItem(VOICE_LOOP_KEY, String(gvaAutoLoop)); } catch (e) {}
+    updateLoopBtnUi();
+  };
+}
+
+function updateVoiceBtnUi() {
+  if (!voiceReplyBtn) return;
+  voiceReplyBtn.textContent = voiceReplyEnabled ? "🔊" : "🔇";
+  voiceReplyBtn.classList.toggle("va-speaking", voiceReplyEnabled);
+}
+
+function updateGvaModePill() {
+  if (!gvaModeText) return;
+  if (activeStudioKey === "agents" && typeof agents !== "undefined" && Array.isArray(agents)) {
+    const ag = agents.find(a => a.id === selectedAgentId);
+    gvaModeText.textContent = ag ? (ag.name + " · Live") : "AI Agents · Live";
+  } else if (typeof activeStudioKey !== "undefined" && activeStudioKey && typeof STUDIOS !== "undefined" && STUDIOS[activeStudioKey]) {
+    gvaModeText.textContent = STUDIOS[activeStudioKey].name + " · Live";
+  } else {
+    gvaModeText.textContent = "Coding Pro · Live";
+  }
+}
+
+function setGvaState(nextState, labelOverride) {
+  gvaState = nextState;
+  if (gvaOverlay) {
+    gvaOverlay.classList.remove("state-idle", "state-listening", "state-thinking", "state-speaking");
+    gvaOverlay.classList.add("state-" + nextState);
+  }
+  if (gvaCenterSvg) {
+    gvaCenterSvg.innerHTML = nextState === "thinking" ? SVG_THINK_SPINNER : SVG_PRISM_IDLE;
+  }
+  if (gvaTalkSvg) {
+    if (nextState === "listening") gvaTalkSvg.innerHTML = SVG_STOP;
+    else if (nextState === "speaking") gvaTalkSvg.innerHTML = SVG_WAVE;
+    else gvaTalkSvg.innerHTML = SVG_MIC;
+  }
+  if (gvaStateLabel) {
+    if (labelOverride) {
+      gvaStateLabel.textContent = labelOverride;
+    } else if (nextState === "listening") {
+      gvaStateLabel.textContent = "Listening…";
+    } else if (nextState === "thinking") {
+      gvaStateLabel.textContent = "Thinking…";
+    } else if (nextState === "speaking") {
+      gvaStateLabel.textContent = "Speaking… (tap orb to interrupt)";
+    } else {
+      gvaStateLabel.textContent = "Tap the orb to start talking";
+    }
+  }
+  if (gvaChips) {
+    gvaChips.style.display = nextState === "idle" ? "flex" : "none";
+  }
+}
+// Initialize dynamic SVGs immediately
+setGvaState("idle");
+
+function stopAudioMeter() {
+  if (gvaRafId) { cancelAnimationFrame(gvaRafId); gvaRafId = 0; }
+  if (gvaMicStream) {
+    try { gvaMicStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+    gvaMicStream = null;
+  }
+  if (gvaAudioCtx) {
+    try { gvaAudioCtx.close(); } catch (e) {}
+    gvaAudioCtx = null;
+  }
+  gvaAnalyser = null;
+  if (gvaBars) {
+    Array.from(gvaBars.children).forEach(el => { el.style.height = ""; });
+  }
+}
+
+function startAudioMeter() {
+  // Intentionally skip concurrent getUserMedia() so Android Chrome never locks
+  // the microphone away from SpeechRecognition. CSS reactive bars handle smooth visuals.
+}
+
+function isMicOriginBlocked() {
+  try {
+    const p = location.protocol || "";
+    if (p === "content:" || p === "file:") return true;
+    if (!window.isSecureContext && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") return true;
+  } catch (e) {}
+  return false;
+}
+
+function tryInstantVoiceReply(cmd) {
+  const t = String(cmd || "").trim().toLowerCase().replace(/[?.!]+$/g, "");
+  if (!t) return null;
+  if (/^(hi|hello|hey|hey coding pro|ok coding pro|good morning|good afternoon|good evening)$/.test(t)) {
+    return "Hi! I'm Coding Pro Live. What would you like me to build, research, or automate today?";
+  }
+  if (/^(what is the time|what time is it|tell me the time|time now|time)$/.test(t)) {
+    return "It's " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + ".";
+  }
+  if (/^(what is the date|what date is it|today'?s date|date today|date)$/.test(t)) {
+    return "Today is " + new Date().toLocaleDateString([], { weekday: "long", month: "long", day: "numeric", year: "numeric" }) + ".";
+  }
+  if (/^(who are you|what are you|what can you do|help)$/.test(t)) {
+    return "I'm your Coding Pro voice assistant. Ask me to build websites, apps, 2D videos, code, or command your YouTube, Instagram, and Facebook agents.";
+  }
+  return null;
+}
+
+function cleanSpeechText(rawText) {
+  return String(rawText || "")
+    .replace(/```[\s\S]*?```/g, " Code is ready on screen. ")
+    .replace(/[#*_`>]/g, "")
+    .replace(/https?:\/\/\S+/g, "link")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function pickBestVoice(lang) {
+  try {
+    const voices = window.speechSynthesis.getVoices() || [];
+    if (!voices.length) return null;
+    const prefix = lang.split("-")[0].toLowerCase();
+    return (
+      voices.find(v => v.lang && v.lang.toLowerCase() === lang.toLowerCase() && /google|natural|enhanced|samantha|aria/i.test(v.name)) ||
+      voices.find(v => v.lang && v.lang.toLowerCase() === lang.toLowerCase()) ||
+      voices.find(v => v.lang && v.lang.toLowerCase().startsWith(prefix) && /google|natural/i.test(v.name)) ||
+      voices.find(v => v.lang && v.lang.toLowerCase().startsWith(prefix)) ||
+      null
+    );
+  } catch (e) { return null; }
+}
+
+function stopSpeaking() {
+  gvaSpeechQueue = [];
+  gvaSpeakingQueueActive = false;
+  try {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  } catch (e) {}
+  if (vaBar) vaBar.classList.remove("open");
+  if (gvaOpen && gvaState === "speaking") setGvaState("idle");
+}
+
+function pumpSpeechQueue(onAllDone) {
+  if (!("speechSynthesis" in window) || !gvaSpeechQueue.length) {
+    gvaSpeakingQueueActive = false;
+    if (onAllDone) onAllDone();
+    return;
+  }
+  const chunk = gvaSpeechQueue.shift();
+  if (!chunk) { pumpSpeechQueue(onAllDone); return; }
+  gvaSpeakingQueueActive = true;
+  try {
+    const utt = new SpeechSynthesisUtterance(chunk);
+    utt.lang = voiceLang;
+    const chosen = pickBestVoice(voiceLang);
+    if (chosen) utt.voice = chosen;
+    utt.rate = 1.06;
+    utt.pitch = 1.0;
+    utt.onstart = () => {
+      if (gvaOpen) setGvaState("speaking");
+      if (vaBar && !gvaOpen) { vaBarText.textContent = "Speaking…"; vaBar.classList.add("open"); }
+    };
+    const next = () => {
+      if (!gvaOpen && !gvaSpeechQueue.length) {
+        if (vaBar) vaBar.classList.remove("open");
+        gvaSpeakingQueueActive = false;
+        return;
+      }
+      if (gvaSpeechQueue.length) {
+        pumpSpeechQueue(onAllDone);
+      } else {
+        gvaSpeakingQueueActive = false;
+        if (vaBar) vaBar.classList.remove("open");
+        if (onAllDone) onAllDone();
+      }
+    };
+    utt.onend = next;
+    utt.onerror = next;
+    window.speechSynthesis.speak(utt);
+  } catch (e) {
+    gvaSpeakingQueueActive = false;
+    if (onAllDone) onAllDone();
+  }
+}
+
+function gvaStreamReset() {
+  gvaSpeechQueue = [];
+  gvaSpokenOffset = 0;
+  gvaSpeakingQueueActive = false;
+  try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {}
+}
+
+function gvaStreamUpdate(soFar) {
+  const clean = cleanSpeechText(soFar);
+  if (gvaAiText && clean) {
+    gvaAiText.textContent = clean.length > 320 ? "…" + clean.slice(-320) : clean;
+  }
+  if (!("speechSynthesis" in window) || !clean) return false;
+  // Speak the very first complete sentence immediately for instant reply!
+  const remaining = clean.slice(gvaSpokenOffset);
+  const match = remaining.match(/^([\s\S]{22,}?[.!?])(?:\s|$)/);
+  if (match && gvaSpokenOffset < 420) {
+    const sentence = match[1].trim();
+    gvaSpokenOffset += match[0].length;
+    if (sentence) {
+      gvaSpeechQueue.push(sentence);
+      if (!gvaSpeakingQueueActive) {
+        pumpSpeechQueue(() => {
+          if (gvaOpen && gvaState === "speaking") setGvaState("idle");
+        });
+      }
+      return true;
+    }
+  }
+  return gvaSpokenOffset > 0;
+}
+
+function gvaStreamFinish(fullReply, alreadyStarted) {
+  const clean = cleanSpeechText(fullReply);
+  if (gvaAiText && clean) {
+    gvaAiText.textContent = clean.length > 320 ? clean.slice(0, 320) + "…" : clean;
+  }
+  if (!("speechSynthesis" in window) || !clean) {
+    setGvaState("idle");
+    if (gvaAutoLoop && gvaOpen) setTimeout(() => { if (gvaOpen && gvaState === "idle") startVoiceCommand(true, true); }, 500);
+    return;
+  }
+  const finishLoop = () => {
+    if (!gvaOpen) return;
+    setGvaState("idle");
+    if (gvaAutoLoop) {
+      setTimeout(() => {
+        if (gvaOpen && gvaState === "idle" && !isListening) startVoiceCommand(true, true);
+      }, 420);
+    }
+  };
+  if (alreadyStarted) {
+    const leftover = clean.slice(gvaSpokenOffset).trim();
+    if (leftover && gvaSpokenOffset < 480) {
+      gvaSpeechQueue.push(leftover.slice(0, Math.max(0, 560 - gvaSpokenOffset)));
+    }
+    if (!gvaSpeakingQueueActive) pumpSpeechQueue(finishLoop);
+  } else {
+    gvaSpeechQueue = [clean.length > 560 ? clean.slice(0, 560) + "…" : clean];
+    pumpSpeechQueue(finishLoop);
+  }
+}
+
+function speakText(rawText, forceInOverlay) {
+  const clean = cleanSpeechText(rawText);
+  if (gvaOpen && gvaAiText && clean) {
+    gvaAiText.textContent = clean.length > 260 ? clean.slice(0, 260) + "…" : clean;
+  }
+  if ((!voiceReplyEnabled && !forceInOverlay && !gvaOpen) || !("speechSynthesis" in window)) return;
+  if (!clean) return;
+  stopSpeaking();
+  gvaSpeechQueue = [clean.length > 560 ? clean.slice(0, 560) + "…" : clean];
+  pumpSpeechQueue(() => {
+    if (gvaOpen && gvaState === "speaking") {
+      setGvaState("idle");
+      if (gvaAutoLoop && !isMicOriginBlocked() && !isListening) {
+        setTimeout(() => {
+          if (gvaOpen && gvaState === "idle" && !isListening) startVoiceCommand(true, true);
+        }, 420);
+      }
+    }
+  });
+}
+
+if (voiceReplyBtn) {
+  voiceReplyBtn.onclick = () => {
+    voiceReplyEnabled = !voiceReplyEnabled;
+    try { localStorage.setItem(VOICE_REPLY_KEY, String(voiceReplyEnabled)); } catch (e) {}
+    if (!voiceReplyEnabled) stopSpeaking();
+    updateVoiceBtnUi();
+  };
+}
+if (vaStopSpeakBtn) vaStopSpeakBtn.onclick = stopSpeaking;
+
+function routeVoiceAgentCommand(spoken) {
+  if (typeof agents === "undefined" || !Array.isArray(agents)) return null;
+  const lower = spoken.toLowerCase();
+  if (/youtube/.test(lower)) return agents.find(a => /youtube/i.test(a.name));
+  if (/instagram|reel/.test(lower)) return agents.find(a => /instagram|reel/i.test(a.name));
+  if (/facebook/.test(lower)) return agents.find(a => /facebook/i.test(a.name));
+  if (/short|video|cartoon/.test(lower)) return agents.find(a => /short|video/i.test(a.name));
+  if (/website|site|landing/.test(lower)) return agents.find(a => /website/i.test(a.name));
+  if (/book|story|chapter/.test(lower)) return agents.find(a => /book/i.test(a.name));
+  return null;
+}
+
+// Pre-warm speech engine voices so first reply speaks instantly
+try {
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.getVoices();
+    if (window.speechSynthesis.onvoiceschanged !== undefined) {
+      window.speechSynthesis.onvoiceschanged = () => { try { window.speechSynthesis.getVoices(); } catch (e) {} };
+    }
+  }
+} catch (e) {}
+
+const gvaMicNote = document.getElementById("gvaMicNote");
+const gvaQuickForm = document.getElementById("gvaQuickForm");
+const gvaQuickInput = document.getElementById("gvaQuickInput");
+
+function submitLiveVoiceCommand(rawCmd) {
+  const cmd = String(rawCmd || "").trim();
+  if (!cmd) return;
+  if (gvaUserText) gvaUserText.textContent = cmd;
+  if (gvaAiText) gvaAiText.textContent = "";
+  const instant = tryInstantVoiceReply(cmd);
+  if (instant) {
+    if (gvaAiText) gvaAiText.textContent = instant;
+    setGvaState("speaking");
+    speakText(instant, true);
+    return;
+  }
+  setGvaState("thinking");
+  const matched = routeVoiceAgentCommand(cmd);
+  if (matched && (activeStudioKey === "agents" || /agent|youtube|instagram|facebook|automate/i.test(cmd))) {
+    selectedAgentId = matched.id;
+    if (typeof renderAgentPageStrip === "function") renderAgentPageStrip();
+    updateGvaModePill();
+    promptInput.value = `[Voice Command → Agent: ${matched.name}]\nGoal: ${matched.goal}\nWorkflow Steps:\n${matched.steps}\n\nTask Input: ${cmd}`;
+  } else {
+    promptInput.value = cmd;
+  }
+  sendPrompt();
+}
+
+if (gvaQuickForm && gvaQuickInput) {
+  gvaQuickForm.onsubmit = (e) => {
+    e.preventDefault();
+    const val = gvaQuickInput.value.trim();
+    if (!val) return;
+    gvaQuickInput.value = "";
+    stopSpeaking();
+    submitLiveVoiceCommand(val);
+  };
+}
+
+function openLiveVoiceOverlay() {
+  gvaOpen = true;
+  if (gvaOverlay) gvaOverlay.classList.add("open");
+  updateGvaModePill();
+  if (gvaAiText) gvaAiText.textContent = "";
+  if (isMicOriginBlocked()) {
+    if (gvaMicNote) {
+      gvaMicNote.textContent = "Chrome blocks microphone on local content:// files. Type below for instant voice replies, or host index.html on HTTPS (GitHub Pages / Netlify Drop) for live mic.";
+      gvaMicNote.classList.add("show");
+    }
+    if (gvaUserText) gvaUserText.textContent = "Ready — type below or tap a quick command.";
+    setGvaState("idle", "Host on HTTPS for live mic");
+    return;
+  }
+  if (gvaMicNote) gvaMicNote.classList.remove("show");
+  if (gvaUserText) gvaUserText.textContent = "Starting microphone…";
+  startVoiceCommand(true, true);
+}
+
+function closeLiveVoiceOverlay() {
+  gvaOpen = false;
+  autoSendVoice = false;
+  stopAudioMeter();
+  stopSpeaking();
+  if (recognition && isListening) {
+    try { recognition.stop(); } catch (e) {}
+  }
+  isListening = false;
+  if (gvaOverlay) gvaOverlay.classList.remove("open");
+  setGvaState("idle");
+}
+
+function startVoiceCommand(handsFree, keepOverlay) {
+  if (isMicOriginBlocked()) {
+    if (gvaOpen) {
+      if (gvaMicNote) {
+        gvaMicNote.textContent = "Chrome blocks microphone on local content:// files. Type below for instant voice replies, or host index.html on HTTPS (GitHub Pages / Netlify Drop) for live mic.";
+        gvaMicNote.classList.add("show");
+      }
+      if (gvaUserText) gvaUserText.textContent = "Type below or tap a quick command.";
+      setGvaState("idle", "Host on HTTPS for live mic");
+      if (gvaQuickInput) gvaQuickInput.focus();
+    } else {
+      openLiveVoiceOverlay();
+    }
+    return;
+  }
+  if (!SpeechRec) {
+    if (gvaOpen && gvaStateLabel) {
+      gvaStateLabel.textContent = "Mic needs Chrome, Edge, or Safari";
+    } else {
+      alert("Voice assistant requires Chrome, Edge, or Safari with microphone support.");
+    }
+    return;
+  }
+  stopSpeaking();
+  autoSendVoice = !!handsFree;
+  if (!recognition) {
+    recognition = new SpeechRec();
+    recognition.interimResults = true;
+    recognition.continuous = false;
+  }
+  recognition.lang = voiceLang;
+  let finalTranscript = "";
+  let liveCombined = "";
+  recognition.onstart = () => {
+    isListening = true;
+    if (micBtn) { micBtn.classList.add("listening"); micBtn.textContent = "■"; }
+    if (talkToAgentBtn) talkToAgentBtn.textContent = "■ Listening…";
+    if (vaBar && !gvaOpen) { vaBarText.textContent = "Listening… speak your command"; vaBar.classList.add("open"); }
+    if (gvaOpen || keepOverlay) {
+      setGvaState("listening");
+      startAudioMeter();
+    }
+  };
+  recognition.onresult = (ev) => {
+    let interim = "";
+    finalTranscript = "";
+    for (let i = 0; i < ev.results.length; i++) {
+      if (ev.results[i].isFinal) finalTranscript += ev.results[i][0].transcript;
+      else interim += ev.results[i][0].transcript;
+    }
+    liveCombined = (finalTranscript + interim).trim();
+    promptInput.value = liveCombined;
+    promptInput.dispatchEvent(new Event("input"));
+    if (gvaOpen && gvaUserText && liveCombined) gvaUserText.textContent = liveCombined;
+  };
+  recognition.onerror = (ev) => {
+    isListening = false;
+    stopAudioMeter();
+    if (micBtn) { micBtn.classList.remove("listening"); micBtn.textContent = "🎙"; }
+    if (talkToAgentBtn) talkToAgentBtn.textContent = "🎙 Talk";
+    if (vaBar) vaBar.classList.remove("open");
+    if (gvaOpen) {
+      const msg = (ev && ev.error === "not-allowed") ? "Allow microphone permission to talk" : "Tap the orb to try again";
+      setGvaState("idle", msg);
+    }
+  };
+  recognition.onend = () => {
+    isListening = false;
+    stopAudioMeter();
+    if (micBtn) { micBtn.classList.remove("listening"); micBtn.textContent = "🎙"; }
+    if (talkToAgentBtn) talkToAgentBtn.textContent = "🎙 Talk";
+    if (vaBar) vaBar.classList.remove("open");
+    const cmd = (liveCombined || promptInput.value || "").trim();
+    if (autoSendVoice && cmd) {
+      autoSendVoice = false;
+      if (gvaOpen) {
+        submitLiveVoiceCommand(cmd);
+      } else {
+        const matched = routeVoiceAgentCommand(cmd);
+        if (matched && (activeStudioKey === "agents" || /agent|automate/i.test(cmd))) {
+          selectedAgentId = matched.id;
+          if (typeof renderAgentPageStrip === "function") renderAgentPageStrip();
+          promptInput.value = `[Voice Command → Agent: ${matched.name}]\nGoal: ${matched.goal}\nWorkflow Steps:\n${matched.steps}\n\nTask Input: ${cmd}`;
+        }
+        sendPrompt();
+      }
+    } else if (gvaOpen && gvaState === "listening") {
+      setGvaState("idle", "Didn't catch that — tap the orb to speak");
+    }
+  };
+  if (isListening) {
+    try { recognition.stop(); } catch (e) {}
+  } else {
+    try { recognition.start(); } catch (e) {}
+  }
+}
+
+function handleOrbTap() {
+  if (gvaState === "speaking") {
+    stopSpeaking();
+    startVoiceCommand(true, true);
+  } else if (gvaState === "listening") {
+    if (recognition) { try { recognition.stop(); } catch (e) {} }
+  } else if (gvaState === "idle") {
+    startVoiceCommand(true, true);
+  } else if (gvaState === "thinking") {
+    stopSpeaking();
+    setGvaState("idle", "Cancelled — tap the orb to talk");
+  }
+}
+
+if (liveVoiceBtn) liveVoiceBtn.onclick = openLiveVoiceOverlay;
+if (talkToAgentBtn) talkToAgentBtn.onclick = openLiveVoiceOverlay;
+if (micBtn) micBtn.onclick = openLiveVoiceOverlay;
+if (gvaOrbStage) gvaOrbStage.onclick = handleOrbTap;
+if (gvaTalkBtn) gvaTalkBtn.onclick = handleOrbTap;
+if (gvaMuteBtn) {
+  gvaMuteBtn.onclick = () => {
+    stopAudioMeter();
+    stopSpeaking();
+    autoSendVoice = false;
+    if (recognition && isListening) { try { recognition.stop(); } catch (e) {} }
+    setGvaState("idle", "Paused — tap the orb to resume");
+  };
+}
+if (gvaCloseBtn) gvaCloseBtn.onclick = closeLiveVoiceOverlay;
+if (gvaChips) {
+  gvaChips.querySelectorAll(".gva-chip").forEach(btn => {
+    btn.onclick = () => {
+      const cmd = btn.getAttribute("data-cmd") || "";
+      if (!cmd) return;
+      submitLiveVoiceCommand(cmd);
+    };
+  });
+}
+
+updateVoiceBtnUi();
+syncSettingsUi();
+renderSkills();
+renderChips();
+</script>
+</body>
+</html>
