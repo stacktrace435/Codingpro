@@ -905,6 +905,39 @@
   }
   .gva-mic-note.show { display: block; }
 
+
+  .gva-voice-row {
+    width: 100%;
+    max-width: 560px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    margin-top: 6px;
+    z-index: 2;
+  }
+  .gva-voice-select {
+    max-width: 240px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(15,23,42,0.82);
+    color: #e2e8f0;
+    font-size: 0.72rem;
+    outline: none;
+    cursor: pointer;
+  }
+  .gva-voice-test-btn {
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(52,168,83,0.5);
+    background: rgba(52,168,83,0.16);
+    color: #86efac;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
 </style>
 </head>
 <body>
@@ -1305,19 +1338,41 @@
       <span id="gvaModeText">Coding Pro Assistant</span>
     </div>
     <div class="gva-top-actions">
-      <select class="gva-lang-select" id="gvaLangSelect" title="Voice language">
+      <select class="gva-lang-select" id="gvaLangSelect" title="Assistant &amp; voice language">
         <option value="en-US">English (US)</option>
+        <option value="en-GB">English (UK)</option>
         <option value="en-IN">English (India)</option>
         <option value="hi-IN">हिन्दी (Hindi)</option>
         <option value="te-IN">తెలుగు (Telugu)</option>
         <option value="ta-IN">தமிழ் (Tamil)</option>
-        <option value="es-ES">Español</option>
-        <option value="fr-FR">Français</option>
+        <option value="kn-IN">ಕನ್ನಡ (Kannada)</option>
+        <option value="ml-IN">മലയാളം (Malayalam)</option>
+        <option value="bn-IN">বাংলা (Bengali)</option>
+        <option value="mr-IN">मराठी (Marathi)</option>
+        <option value="gu-IN">ગુજરાતી (Gujarati)</option>
+        <option value="pa-IN">ਪੰਜਾਬੀ (Punjabi)</option>
+        <option value="ur-PK">اردو (Urdu)</option>
+        <option value="es-ES">Español (Spanish)</option>
+        <option value="fr-FR">Français (French)</option>
+        <option value="de-DE">Deutsch (German)</option>
+        <option value="pt-BR">Português (Portuguese)</option>
+        <option value="ar-SA">العربية (Arabic)</option>
+        <option value="ru-RU">Русский (Russian)</option>
+        <option value="ja-JP">日本語 (Japanese)</option>
+        <option value="ko-KR">한국어 (Korean)</option>
+        <option value="zh-CN">中文 (Chinese)</option>
       </select>
       <button class="gva-pill-btn active" id="gvaLoopBtn" title="Auto-listen again after speaking">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:3px;"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg><span id="gvaLoopText">Auto</span>
       </button>
     </div>
+  </div>
+
+  <div class="gva-voice-row">
+    <select class="gva-voice-select" id="gvaVoiceSelect" title="Choose a natural human voice">
+      <option value="">Auto (Best Natural Voice)</option>
+    </select>
+    <button class="gva-voice-test-btn" id="gvaVoiceTestBtn" type="button" title="Hear this voice">Test</button>
   </div>
 
   <div class="gva-center">
@@ -1375,16 +1430,79 @@ const DEFAULT_SKILLS = [
   {
     id: "s-cartoon",
     name: "2d-animation-director",
-    desc: "Creates self-contained 9:16 HTML5 Canvas animated videos with SFX and captions.",
+    desc: "Self-contained 9:16 HTML5 Canvas 2D animated videos with bold outlines, SFX, and captions.",
     active: true,
-    body: "You are a 2D animation director. Return ONE complete, self-contained HTML5/CSS/Canvas animation inside a ```html code block with 9:16 vertical aspect ratio, expressive outlined 2D cartoon characters, layered moving backgrounds, smooth easing, kinetic subtitles, Play/Pause controls, and Web Audio sound effects."
+    body: "You are a 2D animation director. When asked to build a playable video, return ONE complete, self-contained HTML5/CSS/Canvas animation inside a ```html code block with 9:16 vertical aspect ratio, expressive outlined 2D cartoon characters, layered moving backgrounds, smooth easing, kinetic subtitles, Play/Pause controls, and Web Audio sound effects."
   },
   {
     id: "s-video-pro",
     name: "video-studio-pro",
-    desc: "Locked character sheets, VFX/SFX cues, editing timelines, and 2D/3D/cinematic scenes.",
+    desc: "Master director: locked character sheets, VFX/SFX cues, editing timelines (2D, 3D, Cinematic).",
     active: false,
-    body: "Plan videos with a locked visual style (2D, 3D, or Cinematic), consistent character appearance across every shot, a concise editing timeline table, VFX cues, and SFX/music sync."
+    body: "Plan videos with a locked visual style (2D, 3D, or Cinematic), consistent character appearance across every shot, a concise editing timeline table with exact timestamps, camera movements, VFX cues, and SFX/music sync."
+  },
+  {
+    id: "s-viral-2d",
+    name: "viral-2d-short-engine",
+    desc: "Viral 2D Reels/Shorts: 0-2s hook, snappy cuts, meme timing, expressive faces, kinetic captions.",
+    active: false,
+    body: "Build viral short-form 2D videos (15-60s, 9:16 vertical): open with an instant visual hook in the first 2 seconds, snappy punch-in zoom cuts every 2-3 seconds, bold pop-up kinetic captions synced to voiceover, expressive reaction poses, escalating conflict, and a surprising loopable twist ending."
+  },
+  {
+    id: "s-3d-cgi",
+    name: "3d-cgi-action-director",
+    desc: "Photorealistic 3D CGI style: dramatic storms, lighting, slow-mo impacts, debris, epic standoffs.",
+    active: false,
+    body: "Direct photorealistic 3D CGI scenes and fight sequences: atmospheric weather (heavy rain, lightning, fog, dust), volumetric rim lighting, desaturated cinematic palettes, dynamic tracking/orbit cameras, slow-motion impact ramps, flying debris particles, and deep sub-bass sound design."
+  },
+  {
+    id: "s-cinematic",
+    name: "cinematic-film-director",
+    desc: "Movie-grade cinematography: lens choices, color grading, moody lighting, multi-scene trailers.",
+    active: false,
+    body: "Direct Hollywood-grade cinematic videos: specify lens focal length (24mm wide, 50mm natural, 85mm close-up), teal-orange or moody color grading, 3-point lighting, dolly/crane/steadicam movement, emotional pacing, and structured scene-by-scene trailer or short-film scripts."
+  },
+  {
+    id: "s-anime",
+    name: "anime-sakuga-style",
+    desc: "High-energy anime style: impact frames, speed lines, glowing auras, dramatic close-ups.",
+    active: false,
+    body: "Design dynamic anime-style animation and storyboards: bold inked silhouettes, smear frames, radial speed lines, black-and-white impact flashes, glowing energy auras, dramatic eye close-ups, and punchy Japanese-anime inspired camera angles."
+  },
+  {
+    id: "s-motion-fx",
+    name: "motion-graphics-explainer",
+    desc: "Sleek Kurzgesagt/Apple-style vector motion graphics, animated stats, smooth spring easing.",
+    active: false,
+    body: "Create sleek modern motion graphics explainers: flat geometric vectors, harmonious color palettes, crisp typography, smooth spring/cubic-bezier easing, animated counters/bars/callouts, clean icon transitions, and clear educational voiceover pacing."
+  },
+  {
+    id: "s-vfx",
+    name: "vfx-particles-and-transitions",
+    desc: "Pro VFX kit: glitch, whip pan, shockwaves, lens flares, smoke, sparks, neon glow, camera shake.",
+    active: false,
+    body: "Layer tasteful, smooth VFX into videos and scripts: screen shake on impacts, radial shockwave rings, glitch/RGB-split transitions, whip pans, floating dust/rain/spark particles, volumetric glow blooms, and crisp speed ramps."
+  },
+  {
+    id: "s-sfx",
+    name: "sfx-and-audio-sync-pro",
+    desc: "Pro sound design: whooshes, risers, bass drops, pops, footsteps, ambient beds & Web Audio SFX.",
+    active: false,
+    body: "Design tight, punchy sound effects synced to every visual beat: soft whooshes on transitions, risers before reveals, sub-bass booms on impacts, crisp UI pops on text/icons, comedic boings/record-scratches, ambient weather beds, and ducked background music. In HTML5 Canvas outputs, synthesize matching Web Audio API SFX."
+  },
+  {
+    id: "s-viral-hooks",
+    name: "viral-hook-script-writer",
+    desc: "Trending viral hooks, retention loops, CTR titles, thumbnail ideas, hashtags & CTAs.",
+    active: false,
+    body: "Write high-retention viral content packages: 3 scroll-stopping 0-3s hook options, fast conversational voiceover script with retention beats every 5 seconds, 3 high-CTR titles, thumbnail visual prompt, trending hashtags, and a natural pinned-comment CTA."
+  },
+  {
+    id: "s-25d-story",
+    name: "story-animation-2.5d",
+    desc: "2.5D cel-shaded storytelling shorts: clean round characters on bright 3D backdrops with deadpan wit.",
+    active: false,
+    body: "Craft engaging 2.5D cel-shaded storytelling shorts: expressive minimalist outlined characters placed on bright stylized 3D environments, deadpan comedic timing, engaging second-person ('What if...') narration, escalating plot twists, and subtle sound effects."
   }
 ];
 
@@ -1396,7 +1514,18 @@ function safeSet(k, v) {
 }
 
 let skills = safeGet(SKILLS_KEY, DEFAULT_SKILLS.map(s => Object.assign({}, s)));
-if (!Array.isArray(skills) || !skills.length) skills = DEFAULT_SKILLS.map(s => Object.assign({}, s));
+if (!Array.isArray(skills) || !skills.length) {
+  skills = DEFAULT_SKILLS.map(s => Object.assign({}, s));
+} else {
+  let mergedNew = false;
+  DEFAULT_SKILLS.forEach(def => {
+    if (!skills.some(s => s.id === def.id || s.name === def.name)) {
+      skills.push(Object.assign({}, def));
+      mergedNew = true;
+    }
+  });
+  if (mergedNew) safeSet(SKILLS_KEY, skills);
+}
 
 let cfg = Object.assign({ provider: "gemini", apiKey: "", model: "gemini-3.8-flash", endpoint: "https://openrouter.ai/api/v1/chat/completions" }, safeGet(CFG_KEY, {}));
 if (!cfg.apiKey) {
@@ -1993,9 +2122,22 @@ async function sendPrompt() {
 
   const wantsBuildOrCode = /\b(build|create|code|write code|make a |generate|html|css|js|javascript|python|script|app|website|landing|page|video|animation|cartoon|canvas|game|component|fix bug|refactor|debug|deploy|sql|api|react)\b/i.test(userText) || filesToSend.length > 0 || photosToSend.length > 0;
   const wantsVideo = /\b(video|animation|cartoon|2d|3d|canvas|short|reel|scene|storyboard)\b/i.test(userText) || (targetStudio && /video/i.test(targetStudio.name || ""));
+  const utLow = (userText || "").toLowerCase();
   const filteredSkills = skills.filter(s => {
+    const nm = (s.name || "").toLowerCase();
+    // Smart auto-activate matching video style skill when commanded directly
+    if (wantsVideo) {
+      if (/3d|cgi|superhero|fight|storm/.test(utLow) && nm.includes("3d-cgi")) return true;
+      if (/cinematic|movie|trailer|film/.test(utLow) && nm.includes("cinematic")) return true;
+      if (/anime|manga|sakuga/.test(utLow) && nm.includes("anime")) return true;
+      if (/motion graphic|explainer|infographic/.test(utLow) && nm.includes("motion-graphics")) return true;
+      if (/2\.5d|story/.test(utLow) && nm.includes("2.5d")) return true;
+      if (/vfx|effect|particle|transition|glitch|glow/.test(utLow) && nm.includes("vfx")) return true;
+      if (/sfx|sound|audio|music|whoosh|beat/.test(utLow) && nm.includes("sfx")) return true;
+      if (/viral|hook|trend|reel|short/.test(utLow) && (nm.includes("viral-2d") || nm.includes("viral-hook"))) return true;
+    }
     if (!s.active) return false;
-    if (/video/i.test(s.name || "")) return wantsVideo;
+    if (/video|animation|3d|cinematic|anime|motion|vfx|sfx|viral|2\.5d/.test(nm)) return wantsVideo;
     return wantsBuildOrCode;
   });
   const filteredPlugins = plugins.filter(p => {
@@ -2009,11 +2151,28 @@ async function sendPrompt() {
   const studioSys = targetStudio ? ("[Studio Mode: " + targetStudio.name + "]\n" + targetStudio.sys) : "";
   const stackPref = (wantsBuildOrCode && cfg.lang && cfg.lang !== "Auto") ? ("[Preferred Language/Stack: " + cfg.lang + "]") : "";
   const motionPref = (wantsBuildOrCode && cfg.motion && cfg.motion !== "Auto") ? ("[Motion Style: " + cfg.motion + " — use smooth GPU-accelerated CSS/JS transforms, easing curves, and tasteful micro-interactions]") : "";
+  const langNamesMap = {
+    "en-US": "American English", "en-GB": "British English", "en-IN": "Indian English",
+    "hi-IN": "Hindi", "te-IN": "Telugu", "ta-IN": "Tamil", "kn-IN": "Kannada",
+    "ml-IN": "Malayalam", "bn-IN": "Bengali", "mr-IN": "Marathi", "gu-IN": "Gujarati",
+    "pa-IN": "Punjabi", "ur-PK": "Urdu", "es-ES": "Spanish", "fr-FR": "French",
+    "de-DE": "German", "pt-BR": "Portuguese", "ar-SA": "Arabic", "ru-RU": "Russian",
+    "ja-JP": "Japanese", "ko-KR": "Korean", "zh-CN": "Simplified Chinese"
+  };
+  const selectedLangCode = (typeof voiceLang !== "undefined" && voiceLang) ? voiceLang : "en-US";
+  const selectedLangName = langNamesMap[selectedLangCode] || "English";
+  const isEnglishSelected = selectedLangCode.startsWith("en-");
+  const langReplyHint = (typeof gvaOpen !== "undefined" && gvaOpen)
+    ? ("[Reply strictly in " + selectedLangName + " so it matches the user's selected voice language.] ")
+    : (!isEnglishSelected ? ("[If the user writes in " + selectedLangName + ", reply naturally in " + selectedLangName + ".] ") : "");
+  const friendAgentHint = (activeStudioKey === "agents")
+    ? "Talk like a supportive, smart friend and teammate. Give one short, practical next-step suggestion at the end. "
+    : "";
   const voiceFastHint = (typeof gvaOpen !== "undefined" && gvaOpen)
     ? (wantsBuildOrCode
-        ? "[Live Voice Mode: First give a crisp 1-2 sentence spoken confirmation of what you built, then provide the requested output cleanly.]"
-        : "[Coding Pro Assistant Voice Mode: Talk like a warm, sharp friend and teammate. Answer directly, naturally, and concisely in 1-3 short plain spoken sentences. Do NOT output HTML, CSS, JavaScript, or code blocks unless explicitly asked.]")
-    : "";
+        ? langReplyHint + friendAgentHint + "[Coding Pro Assistant Voice Mode: First give a crisp 1-2 sentence spoken confirmation of what you built, then provide the requested output cleanly.]"
+        : langReplyHint + friendAgentHint + "[Coding Pro Assistant Voice Mode: Talk like a warm, sharp friend and teammate. Answer directly, naturally, and smoothly in 1-3 short plain spoken sentences, and offer one brief helpful suggestion when useful. Do NOT output HTML, CSS, JavaScript, or code blocks unless explicitly asked.]")
+    : (langReplyHint + friendAgentHint).trim();
   const fullPrompt = [voiceFastHint, studioSys, stackPref, motionPref, activeSkills, activePlugins, filesCtx, userText || "Create based on the attached photo/files."].filter(Boolean).join("\n\n");
 
   const aiEl = renderMessageBubble("ai", "Thinking...", []);
@@ -3320,6 +3479,11 @@ if (gvaLangSelect) {
     voiceLang = gvaLangSelect.value;
     try { localStorage.setItem(VOICE_LANG_KEY, voiceLang); } catch (e) {}
     if (recognition) recognition.lang = voiceLang;
+    if (typeof populateVoicePicker === "function") populateVoicePicker();
+    if (gvaOpen && gvaStateLabel) {
+      const labelTxt = gvaLangSelect.options[gvaLangSelect.selectedIndex].text;
+      gvaStateLabel.textContent = "Language: " + labelTxt + " — tap orb to speak";
+    }
   };
 }
 
@@ -3420,6 +3584,7 @@ function isMicOriginBlocked() {
 }
 
 function tryInstantVoiceReply(cmd) {
+  if (typeof voiceLang === "string" && !voiceLang.startsWith("en-")) return null;
   const t = String(cmd || "").trim().toLowerCase().replace(/[?.!,]+/g, " ").replace(/\s+/g, " ").trim();
   if (!t) return null;
   if (/\b(can you hear me|could you hear me|do you hear me|are you listening|are you hearing|hear me)\b/.test(t)) {
@@ -3447,24 +3612,106 @@ function cleanSpeechText(rawText) {
     .replace(/<[^>]+>/g, " ")
     .replace(/[#*_`>]/g, "")
     .replace(/https?:\/\/\S+/g, "link")
+    .replace(/[•·|]+/g, ", ")
+    .replace(/[—–]+/g, ", ")
     .replace(/\s+/g, " ")
     .trim();
 }
 
+const VOICE_NAME_KEY = "coding_pro_voice_name_v1";
+let preferredVoiceName = "";
+try { preferredVoiceName = localStorage.getItem(VOICE_NAME_KEY) || ""; } catch (e) {}
+
+const gvaVoiceSelect = document.getElementById("gvaVoiceSelect");
+const gvaVoiceTestBtn = document.getElementById("gvaVoiceTestBtn");
+
+function scoreVoiceHumanQuality(v, lang) {
+  let s = 0;
+  const name = (v.name || "").toLowerCase();
+  const vlang = (v.lang || "").toLowerCase();
+  const target = (lang || "en-US").toLowerCase();
+  const prefix = target.split("-")[0];
+  if (vlang === target) s += 100;
+  else if (vlang.startsWith(prefix)) s += 60;
+  // Strongly prefer cloud/neural/natural human-sounding voices over robotic defaults
+  if (/natural|neural|online|wavenet|studio|enhanced|premium/.test(name)) s += 50;
+  if (/google/.test(name)) s += 35;
+  if (/samantha|aria|ava|jenny|guy|neerja|swara|madhur|ravi|heera|priya|aditi|tessa|daniel|karen|serena/.test(name)) s += 25;
+  if (/network/.test(name) || v.localService === false) s += 20;
+  // Slightly demote very robotic/compact voices
+  if (/compact|espeak|pico|flite/.test(name)) s -= 40;
+  return s;
+}
+
+function getRankedVoices(lang) {
+  try {
+    const all = window.speechSynthesis.getVoices() || [];
+    if (!all.length) return [];
+    const prefix = (lang || "en-US").split("-")[0].toLowerCase();
+    const matching = all.filter(v => (v.lang || "").toLowerCase().startsWith(prefix));
+    const list = matching.length ? matching : all;
+    return list.slice().sort((a, b) => scoreVoiceHumanQuality(b, lang) - scoreVoiceHumanQuality(a, lang));
+  } catch (e) { return []; }
+}
+
+function populateVoicePicker() {
+  if (!gvaVoiceSelect || !("speechSynthesis" in window)) return;
+  const ranked = getRankedVoices(voiceLang);
+  const current = preferredVoiceName || gvaVoiceSelect.value || "";
+  gvaVoiceSelect.innerHTML = '<option value="">Auto (Best Natural Voice)</option>';
+  ranked.slice(0, 18).forEach(v => {
+    const opt = document.createElement("option");
+    opt.value = v.name;
+    const tag = (!v.localService || /natural|neural|google|enhanced/i.test(v.name)) ? " ★" : "";
+    opt.textContent = v.name.replace(/^Google\s+/i, "Google ").slice(0, 32) + tag;
+    gvaVoiceSelect.appendChild(opt);
+  });
+  if (current && Array.from(gvaVoiceSelect.options).some(o => o.value === current)) {
+    gvaVoiceSelect.value = current;
+  }
+}
+
+if (gvaVoiceSelect) {
+  gvaVoiceSelect.onchange = () => {
+    preferredVoiceName = gvaVoiceSelect.value || "";
+    try { localStorage.setItem(VOICE_NAME_KEY, preferredVoiceName); } catch (e) {}
+  };
+}
+
+if (gvaVoiceTestBtn) {
+  gvaVoiceTestBtn.onclick = () => {
+    unlockMobileSpeech();
+    const sample = voiceLang.startsWith("hi") ? "नमस्ते! मैं कोडिंग प्रो असिस्टेंट हूँ। अब मेरी आवाज़ कैसी लग रही है?"
+      : voiceLang.startsWith("te") ? "నమస్కారం! నేను కోడింగ్ ప్రో అసిస్టెంట్. నా గొంతు ఇప్పుడు ఎలా ఉంది?"
+      : voiceLang.startsWith("ta") ? "வணக்கம்! நான் கோடிங் ப்ரோ அசிஸ்டென்ட். இப்போது என் குரல் எப்படி இருக்கிறது?"
+      : voiceLang.startsWith("es") ? "¡Hola! Soy Coding Pro Assistant. ¿Qué tal suena mi voz ahora?"
+      : voiceLang.startsWith("fr") ? "Bonjour ! Je suis Coding Pro Assistant. Comment trouves-tu ma voix ?"
+      : "Hey! I'm Coding Pro Assistant. How does this voice sound to you?";
+    stopSpeaking();
+    speakText(sample, true);
+  };
+}
+
 function pickBestVoice(lang) {
   try {
-    const voices = window.speechSynthesis.getVoices() || [];
-    if (!voices.length) return null;
-    const prefix = lang.split("-")[0].toLowerCase();
-    return (
-      voices.find(v => v.lang && v.lang.toLowerCase() === lang.toLowerCase() && /google|natural|enhanced|samantha|aria/i.test(v.name)) ||
-      voices.find(v => v.lang && v.lang.toLowerCase() === lang.toLowerCase()) ||
-      voices.find(v => v.lang && v.lang.toLowerCase().startsWith(prefix) && /google|natural/i.test(v.name)) ||
-      voices.find(v => v.lang && v.lang.toLowerCase().startsWith(prefix)) ||
-      null
-    );
+    const all = window.speechSynthesis.getVoices() || [];
+    if (!all.length) return null;
+    if (preferredVoiceName) {
+      const picked = all.find(v => v.name === preferredVoiceName);
+      if (picked) return picked;
+    }
+    const ranked = getRankedVoices(lang);
+    return ranked[0] || null;
   } catch (e) { return null; }
 }
+
+// Refresh voice picker as browser finishes loading neural voices
+try {
+  if ("speechSynthesis" in window) {
+    populateVoicePicker();
+    window.speechSynthesis.addEventListener("voiceschanged", populateVoicePicker);
+  }
+} catch (e) {}
 
 function stopSpeaking() {
   gvaSpeechQueue = [];
@@ -3490,8 +3737,8 @@ function pumpSpeechQueue(onAllDone) {
     utt.lang = voiceLang;
     const chosen = pickBestVoice(voiceLang);
     if (chosen) utt.voice = chosen;
-    utt.rate = 1.06;
-    utt.pitch = 1.0;
+    utt.rate = 0.97;
+    utt.pitch = 1.02;
     utt.onstart = () => {
       if (gvaOpen) setGvaState("speaking");
       if (vaBar && !gvaOpen) { vaBarText.textContent = "Speaking…"; vaBar.classList.add("open"); }
@@ -3503,7 +3750,7 @@ function pumpSpeechQueue(onAllDone) {
         return;
       }
       if (gvaSpeechQueue.length) {
-        pumpSpeechQueue(onAllDone);
+        setTimeout(() => pumpSpeechQueue(onAllDone), 180);
       } else {
         gvaSpeakingQueueActive = false;
         if (vaBar) vaBar.classList.remove("open");
