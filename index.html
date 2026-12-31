@@ -3243,7 +3243,7 @@ const VOICE_LANG_KEY = "coding_pro_voice_lang_v1";
 const VOICE_LOOP_KEY = "coding_pro_voice_loop_v1";
 
 let voiceReplyEnabled = true;
-let voiceLang = "en-IN";
+let voiceLang = "en-US";
 let gvaAutoLoop = true;
 let gvaOpen = false;
 let gvaState = "idle"; // idle | listening | thinking | speaking
@@ -3679,19 +3679,43 @@ function closeLiveVoiceOverlay() {
   autoSendVoice = false;
   stopAudioMeter();
   stopSpeaking();
-  if (recognition && isListening) {
-    try { recognition.stop(); } catch (e) {}
-  }
-  isListening = false;
+  releaseRecognition();
   if (gvaOverlay) gvaOverlay.classList.remove("open");
   setGvaState("idle");
 }
 
+function releaseRecognition() {
+  if (recognition) {
+    try {
+      recognition.onstart = null;
+      recognition.onresult = null;
+      recognition.onerror = null;
+      recognition.onend = null;
+      recognition.onspeechstart = null;
+      recognition.abort();
+    } catch (e) {}
+    recognition = null;
+  }
+  isListening = false;
+}
+
+function unlockMobileSpeech() {
+  // User-gesture unlock so Android Chrome always plays spoken AI replies out loud
+  try {
+    if ("speechSynthesis" in window) {
+      const u = new SpeechSynthesisUtterance("");
+      u.volume = 0;
+      window.speechSynthesis.speak(u);
+    }
+  } catch (e) {}
+}
+
 function startVoiceCommand(handsFree, keepOverlay) {
+  unlockMobileSpeech();
   if (isMicOriginBlocked()) {
     if (gvaOpen) {
       if (gvaMicNote) {
-        gvaMicNote.textContent = "Chrome blocks microphone on local content:// files. Type below for instant voice replies, or host index.html on HTTPS (GitHub Pages / Netlify Drop) for live mic.";
+        gvaMicNote.textContent = "Chrome blocks microphone on local content:// files. Open your https://stacktrace435.github.io/Codingpro/ link for live mic, or type below.";
         gvaMicNote.classList.add("show");
       }
       if (gvaUserText) gvaUserText.textContent = "Type below or tap a quick command.";
@@ -3704,64 +3728,115 @@ function startVoiceCommand(handsFree, keepOverlay) {
   }
   if (!SpeechRec) {
     if (gvaOpen && gvaStateLabel) {
-      gvaStateLabel.textContent = "Mic needs Chrome, Edge, or Safari";
+      setGvaState("idle", "Open in Google Chrome for live mic");
+      if (gvaMicNote) {
+        gvaMicNote.textContent = "This browser view does not support Web Speech recognition. Open the site directly in Google Chrome.";
+        gvaMicNote.classList.add("show");
+      }
     } else {
-      alert("Voice assistant requires Chrome, Edge, or Safari with microphone support.");
+      alert("Voice assistant requires Google Chrome, Edge, or Safari with microphone support.");
     }
     return;
   }
-  stopSpeaking();
-  autoSendVoice = !!handsFree;
-  if (!recognition) {
-    recognition = new SpeechRec();
-    recognition.interimResults = true;
-    recognition.continuous = false;
+
+  // If already listening, stop cleanly so user can finish speaking right away
+  if (isListening) {
+    try { if (recognition) recognition.stop(); } catch (e) {}
+    return;
   }
-  recognition.lang = voiceLang;
+
+  stopSpeaking();
+  releaseRecognition();
+  autoSendVoice = !!handsFree;
+
+  // Always create a FRESH SpeechRecognition instance on Android Chrome —
+  // reusing one instance causes silent "no-speech" / stuck mic bugs on Android.
+  const rec = new SpeechRec();
+  recognition = rec;
+  rec.lang = voiceLang || "en-US";
+  rec.interimResults = true;
+  rec.continuous = false;
+  rec.maxAlternatives = 1;
+
   let finalTranscript = "";
   let liveCombined = "";
-  recognition.onstart = () => {
+  let heardSpeech = false;
+  let lastError = "";
+
+  rec.onstart = () => {
     isListening = true;
+    if (gvaMicNote) gvaMicNote.classList.remove("show");
     if (micBtn) { micBtn.classList.add("listening"); micBtn.textContent = "■"; }
     if (talkToAgentBtn) talkToAgentBtn.textContent = "■ Listening…";
     if (vaBar && !gvaOpen) { vaBarText.textContent = "Listening… speak your command"; vaBar.classList.add("open"); }
     if (gvaOpen || keepOverlay) {
-      setGvaState("listening");
-      startAudioMeter();
+      if (gvaUserText) gvaUserText.textContent = "Listening… speak clearly now.";
+      setGvaState("listening", "Listening… speak now");
     }
   };
-  recognition.onresult = (ev) => {
+
+  rec.onspeechstart = () => {
+    heardSpeech = true;
+    if (gvaOpen) setGvaState("listening", "Hearing your voice…");
+  };
+
+  rec.onresult = (ev) => {
+    heardSpeech = true;
     let interim = "";
     finalTranscript = "";
     for (let i = 0; i < ev.results.length; i++) {
-      if (ev.results[i].isFinal) finalTranscript += ev.results[i][0].transcript;
-      else interim += ev.results[i][0].transcript;
+      const piece = (ev.results[i][0] && ev.results[i][0].transcript) ? ev.results[i][0].transcript : "";
+      if (ev.results[i].isFinal) finalTranscript += piece + " ";
+      else interim += piece;
     }
     liveCombined = (finalTranscript + interim).trim();
     promptInput.value = liveCombined;
     promptInput.dispatchEvent(new Event("input"));
     if (gvaOpen && gvaUserText && liveCombined) gvaUserText.textContent = liveCombined;
   };
-  recognition.onerror = (ev) => {
-    isListening = false;
-    stopAudioMeter();
-    if (micBtn) { micBtn.classList.remove("listening"); micBtn.textContent = "🎙"; }
-    if (talkToAgentBtn) talkToAgentBtn.textContent = "🎙 Talk";
-    if (vaBar) vaBar.classList.remove("open");
+
+  rec.onerror = (ev) => {
+    lastError = (ev && ev.error) ? ev.error : "unknown";
     if (gvaOpen) {
-      const msg = (ev && ev.error === "not-allowed") ? "Allow microphone permission to talk" : "Tap the orb to try again";
+      let msg = "Tap the orb to try again";
+      let note = "";
+      if (lastError === "not-allowed" || lastError === "service-not-allowed") {
+        msg = "Microphone permission blocked";
+        note = "Tap the tune/lock icon left of the URL in Chrome → Permissions → Microphone → Allow, then refresh.";
+      } else if (lastError === "audio-capture") {
+        msg = "Microphone not available";
+        note = "Close any other app using the mic (call, recorder, WhatsApp) and tap the orb again.";
+      } else if (lastError === "network") {
+        msg = "Speech service needs internet";
+        note = "Check mobile data/Wi-Fi. Android Chrome speech recognition requires an active internet connection.";
+      } else if (lastError === "language-not-supported") {
+        msg = "Language pack not available";
+        note = "Switching back to English (US). Tap the orb again.";
+        voiceLang = "en-US";
+        if (gvaLangSelect) gvaLangSelect.value = "en-US";
+      } else if (lastError === "no-speech") {
+        msg = "Didn't hear voice — tap orb & speak closer";
+      }
+      if (note && gvaMicNote) {
+        gvaMicNote.textContent = note;
+        gvaMicNote.classList.add("show");
+      }
       setGvaState("idle", msg);
     }
   };
-  recognition.onend = () => {
+
+  rec.onend = () => {
     isListening = false;
     stopAudioMeter();
+    if (recognition === rec) recognition = null;
     if (micBtn) { micBtn.classList.remove("listening"); micBtn.textContent = "🎙"; }
     if (talkToAgentBtn) talkToAgentBtn.textContent = "🎙 Talk";
     if (vaBar) vaBar.classList.remove("open");
-    const cmd = (liveCombined || promptInput.value || "").trim();
+
+    const cmd = (liveCombined || "").trim();
     if (autoSendVoice && cmd) {
       autoSendVoice = false;
+      promptInput.value = "";
       if (gvaOpen) {
         submitLiveVoiceCommand(cmd);
       } else {
@@ -3770,17 +3845,29 @@ function startVoiceCommand(handsFree, keepOverlay) {
           selectedAgentId = matched.id;
           if (typeof renderAgentPageStrip === "function") renderAgentPageStrip();
           promptInput.value = `[Voice Command → Agent: ${matched.name}]\nGoal: ${matched.goal}\nWorkflow Steps:\n${matched.steps}\n\nTask Input: ${cmd}`;
+        } else {
+          promptInput.value = cmd;
         }
         sendPrompt();
       }
-    } else if (gvaOpen && gvaState === "listening") {
-      setGvaState("idle", "Didn't catch that — tap the orb to speak");
+    } else if (gvaOpen && !lastError && !heardSpeech) {
+      setGvaState("idle", "No speech detected — tap the orb to speak");
     }
   };
-  if (isListening) {
-    try { recognition.stop(); } catch (e) {}
-  } else {
-    try { recognition.start(); } catch (e) {}
+
+  try {
+    rec.start();
+  } catch (err) {
+    isListening = false;
+    recognition = null;
+    const errMsg = (err && err.message) ? err.message : "Could not start mic";
+    if (gvaOpen) {
+      if (gvaMicNote) {
+        gvaMicNote.textContent = "Mic start error: " + errMsg + ". Refresh the page and allow mic permission.";
+        gvaMicNote.classList.add("show");
+      }
+      setGvaState("idle", "Tap the orb to retry mic");
+    }
   }
 }
 
