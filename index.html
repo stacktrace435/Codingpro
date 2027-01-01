@@ -1336,7 +1336,9 @@
       <option value="openai|qwen/qwen-2.5-coder-32b-instruct:free">Qwen 2.5 Coder 32B (Free OpenRouter Key)</option>
       <option value="openai|qwen/qwen3-235b-a22b:free">Qwen 3 Latest (Free OpenRouter Key)</option>
       <option value="openai|deepseek/deepseek-r1:free">DeepSeek R1 (Free OpenRouter Key)</option>
-      <option value="openai|meta-llama/llama-3.3-70b-instruct:free">Llama 3.3 70B (Free OpenRouter Key)</option>
+      <option value="openai|openrouter/free">OpenRouter Free Auto-Router ($0 · Always Active)</option>
+      <option value="gemini|gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (New Free Key)</option>
+      <option value="openai|meta-llama/llama-3.3-70b-instruct:free">Llama 3.3 70B (OpenRouter)</option>
       <option value="openai|google/gemma-3-27b-it:free">Gemma 3 27B (Free OpenRouter Key)</option>
       <option value="openai|anthropic/claude-opus-4">Claude Opus 4 (via OpenRouter Key)</option>
     </select>
@@ -1952,114 +1954,78 @@ function downloadHtml(code, filename) {
 }
 
 function extractHtmlBlock(text) {
-  const fenced = text.match(/```(?:html)?\s*([\s\S]*?(?:<!doctype|<html)[\s\S]*?<\/html>)[\s\S]*?```/i);
-  if (fenced && fenced[1]) return fenced[1].trim();
-  const raw = text.match(/((?:<!doctype\s+html|<html)[\s\S]*?<\/html>)/i);
-  if (raw && raw[1]) return raw[1].trim();
+  const s = String(text || "");
+  // 1. Full fenced HTML document
+  const fencedFull = s.match(/```(?:html|htm)?\s*([\s\S]*?(?:<!doctype|<html)[\s\S]*?<\/html>)[\s\S]*?```/i);
+  if (fencedFull && fencedFull[1]) return fencedFull[1].trim();
+  // 2. Full raw HTML document (no code fence)
+  const rawFull = s.match(/((?:<!doctype\s+html|<html)[\s\S]*?<\/html>)/i);
+  if (rawFull && rawFull[1]) return rawFull[1].trim();
+  // 3. Partial fenced HTML snippet (auto-wrap so apps & websites still render live!)
+  const fencedAny = s.match(/```html\s*([\s\S]{60,}?)```/i);
+  if (fencedAny && fencedAny[1] && /<(div|main|section|header|form|canvas|button|style|script)/i.test(fencedAny[1])) {
+    const body = fencedAny[1].trim();
+    return "<!DOCTYPE html><html lang='en'><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width,initial-scale=1.0'><style>body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#0f172a;color:#f8fafc;}</style></head><body>" + body + "</body></html>";
+  }
   return "";
 }
 
-function appendVideoCard(containerEl, htmlCode) {
-  const card = document.createElement("div"); card.className = "video-card";
-  const iframe = document.createElement("iframe"); iframe.setAttribute("sandbox", "allow-scripts"); iframe.srcdoc = htmlCode;
-  const bar = document.createElement("div"); bar.className = "video-card-bar";
-  const dl = document.createElement("button"); dl.className = "mini-btn accent"; dl.textContent = "Download Video HTML";
-  dl.onclick = () => downloadHtml(htmlCode, "coding-pro-video.html");
-  const cp = document.createElement("button"); cp.className = "mini-btn"; cp.textContent = "Copy HTML";
-  cp.onclick = async () => { await safeCopyText(htmlCode); cp.textContent = "Copied!"; setTimeout(() => cp.textContent = "Copy HTML", 1200); };
-  bar.appendChild(dl); bar.appendChild(cp); card.appendChild(iframe); card.appendChild(bar); containerEl.appendChild(card);
-}
+function appendVideoCard(containerEl, htmlCode, kindHint) {
+  const isVideo = /canvas/i.test(htmlCode) && (kindHint === "video" || /requestAnimationFrame|ctx\.fillRect|ctx\.beginPath/i.test(htmlCode));
+  const label = isVideo ? "2D Video" : (kindHint === "app" ? "App" : "Website");
+  const fileName = isVideo ? "coding-pro-video.html" : (kindHint === "app" ? "coding-pro-app.html" : "coding-pro-website.html");
 
-function renderMessageBubble(role, text, photos) {
-  document.getElementById("welcomeScreen").style.display = "none";
-  const box = document.getElementById("messages");
-  const el = document.createElement("div");
-  el.className = "msg " + role;
-  if (photos && photos.length) {
-    const imgWrap = document.createElement("div"); imgWrap.className = "msg-imgs";
-    photos.forEach(p => { const im = document.createElement("img"); im.src = p.dataUrl || p; imgWrap.appendChild(im); });
-    el.appendChild(imgWrap);
-  }
-  const textNode = document.createElement("div");
-  textNode.textContent = text;
-  el.appendChild(textNode);
-  el._textNode = textNode;
-  if (role === "ai") {
-    const htmlCode = extractHtmlBlock(text);
-    if (htmlCode) appendVideoCard(el, htmlCode);
-  }
-  box.appendChild(el);
-  const stage = document.getElementById("chatStage");
-  stage.scrollTop = stage.scrollHeight;
-  return el;
-}
+  const card = document.createElement("div");
+  card.className = "video-card";
 
-// Modals & + menu wiring
-const recentModal = document.getElementById("recentModal");
-const galleryModal = document.getElementById("galleryModal");
-const skillsModal = document.getElementById("skillsModal");
-const settingsModal = document.getElementById("settingsModal");
-const plusMenu = document.getElementById("plusMenu");
+  const iframe = document.createElement("iframe");
+  iframe.setAttribute("sandbox", "allow-scripts allow-forms allow-modals allow-popups");
+  iframe.style.width = "100%";
+  iframe.style.height = isVideo ? "360px" : "420px";
+  iframe.style.border = "0";
+  iframe.style.background = "#ffffff";
+  iframe.srcdoc = htmlCode;
 
-function closeAllModals() {
-  [recentModal, galleryModal, skillsModal, settingsModal].forEach(m => m.classList.remove("open"));
-  plusMenu.classList.remove("open");
-}
+  const bar = document.createElement("div");
+  bar.className = "video-card-bar";
 
-document.getElementById("openRecentBtn").onclick = () => { renderRecent(); recentModal.classList.add("open"); };
-document.getElementById("closeRecentBtn").onclick = () => recentModal.classList.remove("open");
-document.getElementById("recentNewBtn").onclick = () => { startNewChat(); closeAllModals(); };
-document.getElementById("openGalleryBtn").onclick = () => { renderGallery(); galleryModal.classList.add("open"); };
-document.getElementById("closeGalleryBtn").onclick = () => galleryModal.classList.remove("open");
-document.getElementById("closeSkillsBtn").onclick = () => skillsModal.classList.remove("open");
-document.getElementById("openSettingsBtn").onclick = () => settingsModal.classList.add("open");
-document.getElementById("closeSettingsBtn").onclick = () => settingsModal.classList.remove("open");
-document.getElementById("newChatBtn").onclick = startNewChat;
+  const openFull = document.createElement("button");
+  openFull.className = "mini-btn";
+  openFull.textContent = "Full Screen";
+  openFull.onclick = () => {
+    try {
+      const blob = new Blob([htmlCode], { type: "text/html" });
+      const u = URL.createObjectURL(blob);
+      window.open(u, "_blank", "noopener");
+      setTimeout(() => URL.revokeObjectURL(u), 60000);
+    } catch (e) {
+      downloadHtml(htmlCode, fileName);
+    }
+  };
 
-[recentModal, galleryModal, skillsModal, settingsModal].forEach(m => {
-  m.onclick = (e) => { if (e.target === m) m.classList.remove("open"); };
-});
+  const dl = document.createElement("button");
+  dl.className = "mini-btn accent";
+  dl.textContent = "Download " + label;
+  dl.onclick = () => downloadHtml(htmlCode, fileName);
 
-document.getElementById("plusBtn").onclick = (e) => {
-  e.stopPropagation();
-  plusMenu.classList.toggle("open");
-};
-document.addEventListener("click", () => plusMenu.classList.remove("open"));
-document.getElementById("menuPhotosBtn").onclick = () => { plusMenu.classList.remove("open"); document.getElementById("photoPicker").click(); };
-document.getElementById("menuFilesBtn").onclick = () => { plusMenu.classList.remove("open"); document.getElementById("filePicker").click(); };
-document.getElementById("menuSkillsBtn").onclick = () => { plusMenu.classList.remove("open"); skillsModal.classList.add("open"); };
-document.getElementById("menuGalleryBtn").onclick = () => { plusMenu.classList.remove("open"); renderGallery(); galleryModal.classList.add("open"); };
+  const cp = document.createElement("button");
+  cp.className = "mini-btn";
+  cp.textContent = "Copy Code";
+  cp.onclick = () => {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(htmlCode).then(() => {
+        cp.textContent = "Copied!";
+        setTimeout(() => { cp.textContent = "Copy Code"; }, 1400);
+      }).catch(() => {});
+    }
+  };
 
-(document.getElementById("quickVideoBtn")||{}).onclick = () => {
-  const inp = document.getElementById("promptInput");
-  if (!inp.value.trim()) inp.value = "Create a 25-second vertical 9:16 2D animated cartoon video with smooth motion, captions, and sound effects about: ";
-  inp.focus();
-};
-
-const promptInput = document.getElementById("promptInput");
-const sendBtn = document.getElementById("sendBtn");
-promptInput.addEventListener("input", () => {
-  promptInput.style.height = "auto";
-  promptInput.style.height = Math.min(140, promptInput.scrollHeight) + "px";
-});
-
-
-function safeCopyText(text) {
-  if (navigator.clipboard && window.isSecureContext) {
-    return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
-  }
-  return Promise.resolve(fallbackCopy(text));
-}
-function fallbackCopy(text) {
-  const ta = document.createElement("textarea");
-  ta.value = text;
-  ta.style.position = "fixed";
-  ta.style.left = "-9999px";
-  document.body.appendChild(ta);
-  ta.focus();
-  ta.select();
-  try { document.execCommand("copy"); } catch (e) {}
-  document.body.removeChild(ta);
+  bar.appendChild(openFull);
+  bar.appendChild(dl);
+  bar.appendChild(cp);
+  card.appendChild(iframe);
+  card.appendChild(bar);
+  containerEl.appendChild(card);
 }
 
 async function streamGemini(fullPrompt, photos, onChunk) {
@@ -2302,12 +2268,16 @@ async function sendPrompt() {
   const friendAgentHint = (activeStudioKey === "agents")
     ? "Talk like a supportive, smart friend and teammate. Give one short, practical next-step suggestion at the end. "
     : "";
+  const wantsWebOrApp = /\b(website|web site|landing page|portfolio|web app|app|dashboard|calculator|todo|to-do|store|ecommerce|e-commerce|shop|blog|login page|form|game|quiz|timer|clock|tracker|clone|ui|interface)\b/i.test(userText) && /\b(build|create|make|design|code|write|generate|develop|give me)\b/i.test(userText);
+  const webAppSysHint = (wantsWebOrApp && !wantsVideo)
+    ? "[PERFECT WEBSITE/APP BUILDER MODE: Return ONE complete, polished, mobile-responsive, self-contained HTML5 file inside a single ```html ... ``` code block (DO NOT split CSS or JS into separate code blocks). Include <!DOCTYPE html>, clean modern typography, harmonious color palette, smooth CSS transitions/hover effects, real working interactive JavaScript (no dummy dead buttons, no TODO placeholders), and proper viewport meta tag so it runs perfectly inside the live preview immediately.]"
+    : "";
   const voiceFastHint = (typeof gvaOpen !== "undefined" && gvaOpen)
     ? (wantsBuildOrCode
         ? langReplyHint + friendAgentHint + "[Coding Pro Assistant Voice Mode: First give a crisp 1-2 sentence spoken confirmation of what you built, then provide the requested output cleanly.]"
         : langReplyHint + friendAgentHint + "[Coding Pro Assistant Voice Mode: Talk like a warm, sharp friend and teammate. Answer directly, naturally, and smoothly in 1-3 short plain spoken sentences, and offer one brief helpful suggestion when useful. Do NOT output HTML, CSS, JavaScript, or code blocks unless explicitly asked.]")
     : (langReplyHint + friendAgentHint).trim();
-  const fullPrompt = [voiceFastHint, studioSys, stackPref, motionPref, activeSkills, activePlugins, filesCtx, userText || "Create based on the attached photo/files."].filter(Boolean).join("\n\n");
+  const fullPrompt = [webAppSysHint, voiceFastHint, studioSys, stackPref, motionPref, activeSkills, activePlugins, filesCtx, userText || "Create based on the attached photo/files."].filter(Boolean).join("\n\n");
 
   const aiEl = renderMessageBubble("ai", "Thinking...", []);
   const stage = document.getElementById("chatStage");
@@ -2388,7 +2358,7 @@ async function sendPrompt() {
 
     const htmlCode = extractHtmlBlock(reply);
     if (htmlCode) {
-      appendVideoCard(aiEl, htmlCode);
+      const cpKind = wantsVideo ? "video" : (/\bapp|dashboard|calculator|todo|game|timer|tracker|quiz\b/i.test(userText) ? "app" : "website"); appendVideoCard(aiEl, htmlCode, cpKind);
       gallery.unshift({ id: "g" + Date.now(), type: "video", name: ((targetStudio ? targetStudio.name : "video")).replace(/[^a-z0-9-_ ]/gi, "").slice(0, 20) + ".html", html: htmlCode, ts: Date.now() });
       if (gallery.length > 24) gallery.length = 24;
       safeSet(GAL_KEY, gallery);
